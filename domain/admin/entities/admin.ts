@@ -29,6 +29,10 @@ export class Admin {
         return this.props.name;
     }
 
+    get passwordHash(): string {
+        return this.props.passwordHash;
+    }
+
     get email(): Email {
         return this.props.email;
     }

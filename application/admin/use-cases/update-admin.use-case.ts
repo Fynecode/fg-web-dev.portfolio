@@ -14,12 +14,10 @@ export class UpdateAdminUseCase {
         id: string,
         data: UpdateAdminData
     ): Promise<void> {
-        const admin = await this.adminRepository.findById(id);
+        const admin = await this.adminRepository.update(id, data);
 
         if (!admin) {
             throw new AdminNotFoundError();
         }
-
-        await this.adminRepository.update(id, data);
     }
 }

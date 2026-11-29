@@ -1,15 +1,15 @@
-import type { Admin } from "../entities/admin.js";
+import type { Admin, AdminProps } from "../entities/admin.js";
 import type { Email } from "../value-objects/email.js";
 
 export interface AdminRepository {
-    findById(id: string): Promise<Omit<Admin, "passwordHash"> | null>;
-    findByEmail(email: Email): Promise<Omit<Admin, "passwordHash"> | null>;
+    findById(id: string): Promise<Omit<AdminProps, "passwordHash"> | null>;
+
     create(
-        admin: Omit<Admin, "id" | "createdAt" | "updatedAt">
+        admin: Omit<AdminProps, "id" | "createdAt" | "updatedAt">
     ): Promise<Admin>;
 
     update(
         id: string,
-        data: Pick<Admin, "name">
-    ): Promise<void>;
+        data: Pick<AdminProps, "name">
+    ): Promise<Admin | null>;
 }

@@ -1,0 +1,47 @@
+import type { Email } from "../value-objects/email.js";
+
+export type AdminRole = "admin";
+
+export interface AdminProps {
+    id: string;
+    name: string;
+    email: Email;
+    passwordHash: string;
+    role: AdminRole;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+export class Admin {
+    private constructor(
+        private readonly props: AdminProps
+    ) {}
+
+    static create(props: AdminProps): Admin {
+        return new Admin(props);
+    }
+
+    get id(): string {
+        return this.props.id;
+    }
+
+    get name(): string {
+        return this.props.name;
+    }
+
+    get email(): Email {
+        return this.props.email;
+    }
+
+    get role(): AdminRole {
+        return this.props.role;
+    }
+
+    get createdAt(): Date {
+        return this.props.createdAt;
+    }
+
+    get updatedAt(): Date {
+        return this.props.updatedAt;
+    }
+}

@@ -8,9 +8,9 @@ import adminRouter from './routes/admin.route.js';
 import featuredRouter from './routes/featured.route.js';
 import publicRouter from './routes/public.route.js';
 
-import errorHandler from './middleware/error.middleware.js';
 import appMiddlewares from './middleware/app.middlewares.js';
 import { uploadsCors } from './middleware/app.middlewares.js';
+import { errorHandler } from './presentation/http/middleware/error-handler.middleware.ts'
 
 import db  from './database/db.js';
 import { PORT } from './config/config.js';
@@ -18,7 +18,6 @@ import { PORT } from './config/config.js';
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
 
 app.use(appMiddlewares);
 app.use('/uploads', uploadsCors, express.static(path.join(__dirname, '../uploads')));
@@ -29,7 +28,7 @@ app.use('/api/refresh', refreshRouter);
 app.use('/api/featured', featuredRouter);
 app.use('/api/public', publicRouter);
 
-app.use(errorHandler);
+app.use(errorHandler)
 
 process.on('uncaughtException', (err) =>{
     console.log("Uncaught Exception:", err.message)

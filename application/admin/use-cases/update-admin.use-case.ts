@@ -1,5 +1,5 @@
 import type { AdminRepository } from "../../../domain/admin/repositories/admin.repository.js";
-import type { AdminProps } from "../../../domain/admin/entities/admin.js";
+import type { AdminProps, Admin } from "../../../domain/admin/entities/admin.js";
 
 import { AdminNotFoundError } from "../errors/admin-not-found.error.js";
 
@@ -13,11 +13,13 @@ export class UpdateAdminUseCase {
     async execute(
         id: string,
         data: UpdateAdminData
-    ): Promise<void> {
+    ): Promise<Admin> {
         const admin = await this.adminRepository.update(id, data);
 
         if (!admin) {
             throw new AdminNotFoundError();
         }
+
+        return admin;
     }
 }

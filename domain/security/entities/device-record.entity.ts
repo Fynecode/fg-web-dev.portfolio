@@ -3,6 +3,7 @@ import type { DeviceInfo } from "../../session/types/device-info.type.js";
 export interface DeviceRecordProps {
     id: string;
     adminId: string;
+    tokenHash: string;
     device: DeviceInfo;
     firstSeenAt: Date;
     lastSeenAt: Date;
@@ -19,6 +20,10 @@ export class DeviceRecord {
 
     get adminId(): string {
         return this.props.adminId;
+    }
+
+    get tokenHash(): string {
+        return this.props.tokenHash;
     }
 
     get device(): DeviceInfo {

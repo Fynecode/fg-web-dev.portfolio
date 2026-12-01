@@ -1,4 +1,3 @@
-import type { DeviceInfo } from "../types/device-info.type.js";
 import type { RefreshTokenRecord } from "../types/refresh-token-record.type.js";
 
 export interface SessionProps {
@@ -6,7 +5,6 @@ export interface SessionProps {
     adminId: string;
     deviceRecordId: string;
     tokens: RefreshTokenRecord[];
-    refreshCount: number;
     createdAt: Date;
     updatedAt: Date;
     expiresAt: Date;
@@ -30,10 +28,6 @@ export class Session {
 
     get tokens(): RefreshTokenRecord[] {
         return this.props.tokens;
-    }
-
-    get refreshCount(): number {
-        return this.props.refreshCount;
     }
 
     get expiresAt(): Date {

@@ -20,6 +20,7 @@ export interface LoginWorkflowOutput {
     accessToken: string;
     refreshToken: string;
     recognitionToken: string | null;
+    refreshTokenExpiresAt: Date;
 }
 
 export class LoginWorkflow {
@@ -47,11 +48,19 @@ export class LoginWorkflow {
             });
 
         // 3. Create a new session for this device.
-        const { accessToken, refreshToken } =
+        const { session, accessToken, refreshToken } =
             await this.createSessionUseCase.execute({
                 adminId: admin.id,
                 deviceRecordId: deviceRecord.id,
             });
+
+        const refreshTokenRecord = session.tokens[0];
+
+        if (!refreshTokenRecord) {
+            throw new Error(
+                "New session does not contain a refresh token."
+            );
+        }
 
         return {
             admin: {
@@ -63,6 +72,7 @@ export class LoginWorkflow {
             accessToken,
             refreshToken,
             recognitionToken,
+            refreshTokenExpiresAt: refreshTokenRecord.expiresAt,
         };
     }
 }

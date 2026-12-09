@@ -16,11 +16,17 @@ export const errorHandler: ErrorRequestHandler = (
     const httpError = mapHttpError(error);
 
     // Log the original error internally.
-    console.error({
-        method: req.method,
-        path: req.originalUrl,
-        error
-    });
+    if (httpError.statusCode >= 500) {
+        console.error({
+            method: req.method,
+            path: req.path,
+            code: httpError.code,
+            errorName:
+                error instanceof Error
+                    ? error.name
+                    : "UnknownError"
+        });
+    }
 
     res.status(httpError.statusCode).json({
         success: false,

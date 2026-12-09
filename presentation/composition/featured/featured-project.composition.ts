@@ -10,9 +10,9 @@ import { GetPublishedFeaturedProjectsUseCase } from "../../../application/featur
 import { DeleteFeaturedProjectUseCase } from "../../../application/featured/use-cases/delete-featured-project.use-case.js";
 
 // Infrastructure imports
-import { MongooseFeaturedProjectRepository } from "../../../infrastracture/persistence/mongoose/featured/mongoose-featured-project.repository.js";
-import { MongooseFeaturedProjectIdGenerator } from "../../../infrastracture/persistence/mongoose/featured/mongoose-featured-project-id-generator.js";
-import { CloudinaryMediaStorage } from "../../../infrastracture/media/cloudinary/cloudinary-media-storage.js";
+import { MongooseFeaturedProjectRepository } from "../../../infrastructure/persistence/mongoose/featured/mongoose-featured-project.repository.js";
+import { MongooseFeaturedProjectIdGenerator } from "../../../infrastructure/persistence/mongoose/featured/mongoose-featured-project-id-generator.js";
+import { CloudinaryMediaStorage } from "../../../infrastructure/media/cloudinary/cloudinary-media-storage.js";
 
 // Controller import
 import { FeaturedProjectController } from "../../http/controllers/featured/featured-project.controller.js";

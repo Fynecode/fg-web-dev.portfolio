@@ -2,9 +2,8 @@ import express from 'express';
 import { fileURLToPath } from "url";
 import path from 'path' 
 
-import authRouter from './routes/auth.route.js';
-import refreshRouter from './routes/refresh.token.route.js';
-import adminRouter from './routes/admin.route.js';
+import authRouter from "./presentation/http/routes/auth.routes.js";
+
 import featuredRouter from './routes/featured.route.js';
 import publicRouter from './routes/public.route.js';
 
@@ -22,9 +21,11 @@ const __dirname = path.dirname(__filename);
 app.use(appMiddlewares);
 app.use('/uploads', uploadsCors, express.static(path.join(__dirname, '../uploads')));
 
-app.use('/api/auth', authRouter);
-app.use('/api/admin', adminRouter);
-app.use('/api/refresh', refreshRouter);
+app.use("/api/auth", authRouter);
+
+// app.use('/api/auth', authRouter);
+// app.use('/api/admin', adminRouter);
+// app.use('/api/refresh', refreshRouter);
 app.use('/api/featured', featuredRouter);
 app.use('/api/public', publicRouter);
 

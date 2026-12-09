@@ -40,6 +40,6 @@ const adminSchema = Schema({
 });
 
 // Create admin model
-const Admin = mongoose.model('Admin', adminSchema);
+const Admin = mongoose.model('oldAdmin', adminSchema);
 
 export default Admin;

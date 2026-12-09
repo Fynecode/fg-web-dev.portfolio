@@ -1,4 +1,5 @@
 import type { RefreshTokenRecord } from "../types/refresh-token-record.type.js";
+import { SESSION_POLICY } from "../policies/session.policy.js";
 
 export interface SessionProps {
     id: string;
@@ -36,6 +37,29 @@ export class Session {
 
     get revokedAt(): Date | null {
         return this.props.revokedAt;
+    }
+
+    isExpired(now: Date): boolean {
+        return this.props.expiresAt.getTime() <= now.getTime();
+    }
+
+
+    isRevoked(): boolean {
+        return this.props.revokedAt !== null;
+    }
+
+
+    isActive(now: Date): boolean {
+        return !this.isExpired(now) && !this.isRevoked();
+    }
+
+
+    canRotateRefreshToken(now: Date): boolean {
+        return (
+            this.isActive(now) &&
+            this.props.tokens.length <
+                SESSION_POLICY.MAX_REFRESH_TOKENS
+        );
     }
 
     get createdAt(): Date {

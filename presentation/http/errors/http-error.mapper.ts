@@ -10,6 +10,10 @@ import { InvalidProjectMediaError } from "../../../domain/featured/value-objects
 
 import { RequestValidationError } from "./request-validation.error.js";
 
+import { InvalidCredentialsError } from "../../../application/auth/errors/invalid-credentials.error.js";
+
+import { InvalidEmailError } from "../../../domain/admin/errors/invalid-email.error.js";
+
 export interface HttpError {
     statusCode: number;
     code: string;
@@ -22,6 +26,22 @@ export function mapHttpError(error: unknown): HttpError {
             statusCode: 404,
             code: "FEATURED_PROJECT_NOT_FOUND",
             message: (error as Error).message
+        };
+    }
+
+    if (error instanceof InvalidCredentialsError) {
+        return {
+            statusCode: 401,
+            code: "INVALID_CREDENTIALS",
+            message: "Invalid email or password."
+        };
+    }
+
+    if (error instanceof InvalidEmailError) {
+        return {
+            statusCode: 400,
+            code: "INVALID_EMAIL",
+            message: "Invalid email address."
         };
     }
 

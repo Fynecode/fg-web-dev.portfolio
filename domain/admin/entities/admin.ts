@@ -1,5 +1,7 @@
 import type { Email } from "../value-objects/email.js";
 
+import { InvalidAdminError } from "../errors/invalid-admin.error.js";
+
 export type AdminRole = "admin";
 
 export interface AdminProps {
@@ -17,7 +19,20 @@ export class Admin {
         private readonly props: AdminProps
     ) {}
 
+    static validateName(name: string): void {
+
+        if (!name.trim()) {
+            throw new InvalidAdminError(
+                "Admin name cannot be empty."
+            );
+        }
+
+    }
+
     static create(props: AdminProps): Admin {
+
+        Admin.validateName(props.name);
+
         return new Admin(props);
     }
 

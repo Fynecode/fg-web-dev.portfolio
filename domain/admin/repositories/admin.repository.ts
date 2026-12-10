@@ -1,6 +1,7 @@
 import type { Admin, AdminProps } from "../entities/admin.js";
 
 export interface AdminRepository {
+
     findById(id: string): Promise<Omit<AdminProps, "passwordHash"> | null>;
 
     create(

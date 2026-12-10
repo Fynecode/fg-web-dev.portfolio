@@ -1,15 +1,12 @@
-import { Types } from "mongoose";
+import { Types, mongo } from "mongoose";
 
-import { Admin } from "../../../../domain/admin/entities/admin.js";
+import { AdminEmailAlreadyExistsError } from "../../../../application/admin/errors/admin-email-already-exists.error.js";
 
-import type { AdminProps } from
-    "../../../../domain/admin/entities/admin.js";
+import { Admin, type AdminProps } from "../../../../domain/admin/entities/admin.js";
 
-import { Email } from
-    "../../../../domain/admin/value-objects/email.js";
+import { Email } from "../../../../domain/admin/value-objects/email.js";
 
-import type { AdminRepository } from
-    "../../../../domain/admin/repositories/admin.repository.js";
+import type { AdminRepository } from "../../../../domain/admin/repositories/admin.repository.js";
 
 import {
     AdminModel
@@ -62,20 +59,37 @@ export class MongooseAdminRepository implements AdminRepository {
     }
 
 
+    
     async create(
         admin: Omit<AdminProps, "id" | "createdAt" | "updatedAt">
     ): Promise<Admin> {
 
-        const document = await AdminModel.create({
-            name: admin.name,
-            email: admin.email.toString(),
-            passwordHash: admin.passwordHash,
-            role: admin.role
-        });
+        try {
 
-        return toAdmin(document.toObject());
+            const document = await AdminModel.create({
+                name: admin.name,
+                email: admin.email.toString(),
+                passwordHash: admin.passwordHash,
+                role: admin.role
+            });
+
+            return toAdmin(document.toObject());
+
+        } catch (error: unknown) {
+
+            if (
+                error instanceof mongo.MongoServerError &&
+                error.code === 11000 &&
+                error.keyPattern?.email === 1
+            ) {
+                throw new AdminEmailAlreadyExistsError();
+            }
+
+            throw error;
+
+        }
+
     }
-
 
     async update(
         id: string,

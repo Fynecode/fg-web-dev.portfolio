@@ -1,5 +1,7 @@
 import { Types, mongo } from "mongoose";
 
+import { MongooseIdMapper } from "../shared/mongoose-id.mapper.js";
+
 import { AdminEmailAlreadyExistsError } from "../../../../application/admin/errors/admin-email-already-exists.error.js";
 
 import { Admin, type AdminProps } from "../../../../domain/admin/entities/admin.js";
@@ -24,13 +26,8 @@ type AdminDocument = {
 
 function toAdmin(document: AdminDocument): Admin {
     return Admin.create({
-        id: document._id.toString(),
-        name: document.name,
+        ...MongooseIdMapper.toDomain(document),
         email: Email.create(document.email),
-        passwordHash: document.passwordHash,
-        role: document.role,
-        createdAt: document.createdAt,
-        updatedAt: document.updatedAt
     });
 }
 
@@ -49,12 +46,8 @@ export class MongooseAdminRepository implements AdminRepository {
         }
 
         return {
-            id: document._id.toString(),
-            name: document.name,
+            ...MongooseIdMapper.toDomain(document),
             email: Email.create(document.email),
-            role: document.role,
-            createdAt: document.createdAt,
-            updatedAt: document.updatedAt
         };
     }
 
@@ -94,7 +87,7 @@ export class MongooseAdminRepository implements AdminRepository {
     async update(
         id: string,
         data: Pick<AdminProps, "name">
-    ): Promise<Admin> {
+    ): Promise<Admin | null> {
 
         const document = await AdminModel.findByIdAndUpdate(
             id,

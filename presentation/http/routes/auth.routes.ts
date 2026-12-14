@@ -1,13 +1,8 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 
-import { createAuthComposition } from
-    "../../../composition/auth.composition.js";
-
-import {
-    JWT_ACCESS_TOKEN_SECRET,
-    NODE_ENV,
-} from "../../../config/config.js";
+import { authComposition, trustedAdminOrigin } from
+    "../../../composition/auth.instance.js";
 
 import { validateRequest } from
     "../middleware/validate.middleware.js";
@@ -15,22 +10,11 @@ import { validateRequest } from
 import { loginSchema } from
     "../validators/auth/login.validator.js";
 
-
-if (!JWT_ACCESS_TOKEN_SECRET?.trim()) {
-    throw new Error(
-        "JWT_ACCESS_TOKEN_SECRET is required."
-    );
-}
-
-
-const { loginController } = createAuthComposition({
-    accessTokenSecret: JWT_ACCESS_TOKEN_SECRET,
-    isProduction: NODE_ENV === "production",
-});
-
+const { loginController } = authComposition;
 
 const authRouter = Router();
 
+authRouter.use(trustedAdminOrigin);
 
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,

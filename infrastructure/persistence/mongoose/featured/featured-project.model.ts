@@ -1,38 +1,22 @@
 import mongoose, { Schema } from "mongoose";
 
+import type { FeaturedProjectProps } from
+    "../../../../domain/featured/types/featured-project.types.js";
+
 import type {
-    FeaturedProjectServiceType,
-    FeaturedProjectStatus
-} from "../../../../domain/featured/types/featured-project.types.js";
+    ImageAssetProps,
+    VideoAssetProps,
+    ProjectMediaProps
+} from "../../../../domain/featured/value-objects/project-media.value-object.js";
 
-interface ImageAssetRecord {
-    url: string;
-    storageKey: string;
-}
+export type FeaturedProjectRecord = Omit<
+    FeaturedProjectProps,
+    "id" | "media"
+> & {
+    media: ProjectMediaProps;
+};
 
-interface VideoAssetRecord {
-    url: string;
-    storageKey: string;
-    thumbnail: ImageAssetRecord;
-}
-
-interface ProjectMediaRecord {
-    image: ImageAssetRecord | null;
-    video: VideoAssetRecord | null;
-}
-
-export interface FeaturedProjectRecord {
-    title: string;
-    description: string | null;
-    link: string | null;
-    serviceType: FeaturedProjectServiceType;
-    status: FeaturedProjectStatus;
-    media: ProjectMediaRecord;
-    createdAt: Date;
-    updatedAt: Date;
-}
-
-const imageAssetSchema = new Schema<ImageAssetRecord>(
+const imageAssetSchema = new Schema<ImageAssetProps>(
     {
         url: {
             type: String,
@@ -48,7 +32,7 @@ const imageAssetSchema = new Schema<ImageAssetRecord>(
     { _id: false }
 );
 
-const videoAssetSchema = new Schema<VideoAssetRecord>(
+const videoAssetSchema = new Schema<VideoAssetProps>(
     {
         url: {
             type: String,
@@ -68,7 +52,7 @@ const videoAssetSchema = new Schema<VideoAssetRecord>(
     { _id: false }
 );
 
-const projectMediaSchema = new Schema<ProjectMediaRecord>(
+const projectMediaSchema = new Schema<ProjectMediaProps>(
     {
         image: {
             type: imageAssetSchema,

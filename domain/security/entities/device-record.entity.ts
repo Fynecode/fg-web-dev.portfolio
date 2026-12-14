@@ -14,6 +14,10 @@ export interface DeviceRecordProps {
 export class DeviceRecord {
     constructor(private readonly props: DeviceRecordProps) {}
 
+    static create(props: DeviceRecordProps): DeviceRecord {
+        return new DeviceRecord(props);
+    }
+
     get id(): string {
         return this.props.id;
     }

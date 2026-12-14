@@ -1,15 +1,17 @@
-import { Types } from "mongoose";
+import { Types, mongo } from "mongoose";
+
+import { MongooseIdMapper } from "../shared/mongoose-id.mapper.js";
 
 import { Admin } from "../../../../domain/admin/entities/admin.js";
 import { Email } from "../../../../domain/admin/value-objects/email.js";
 
+import { AdminEmailAlreadyExistsError } from
+    "../../../../application/admin/errors/admin-email-already-exists.error.js";
+
 import type { AuthRepository } from
     "../../../../application/auth/ports/auth.repository.js";
 
-import type { AdminRecord } from "./admin.model.js";
-
-import { AdminModel } from "./admin.model.js";
-
+import { AdminModel, type AdminRecord } from "./admin.model.js";
 
 type AdminDocument = {
     _id: Types.ObjectId;
@@ -18,13 +20,8 @@ type AdminDocument = {
 
 function toDomain(document: AdminDocument): Admin {
     return Admin.create({
-        id: document._id.toString(),
-        name: document.name,
+        ...MongooseIdMapper.toDomain(document),
         email: Email.create(document.email),
-        passwordHash: document.passwordHash,
-        role: document.role,
-        createdAt: document.createdAt,
-        updatedAt: document.updatedAt
     });
 }
 
@@ -43,29 +40,61 @@ export class MongooseAuthRepository implements AuthRepository {
     }
 
 
+    async findById(id: string): Promise<Admin | null> {
+
+        const document = await AdminModel
+            .findById(id)
+            .lean();
+
+
+        return document
+            ? toDomain(document)
+            : null;
+
+    }
+
+
     async updateEmail(
         id: string,
         email: Email
     ): Promise<Admin | null> {
 
-        const document = await AdminModel.findByIdAndUpdate(
-            id,
-            {
-                $set: {
-                    email: email.toString()
-                }
-            },
-            {
-                new: true,
-                runValidators: true
-            }
-        ).lean();
+        try {
 
-        if (!document) {
-            return null;
+            const document = await AdminModel
+                .findByIdAndUpdate(
+                    id,
+                    {
+                        $set: {
+                            email: email.toString()
+                        }
+                    },
+                    {
+                        new: true,
+                        runValidators: true
+                    }
+                )
+                .lean();
+
+
+            return document
+                ? toDomain(document)
+                : null;
+
+        } catch (error: unknown) {
+
+            if (
+                error instanceof mongo.MongoServerError &&
+                error.code === 11000 &&
+                error.keyPattern?.email === 1
+            ) {
+                throw new AdminEmailAlreadyExistsError();
+            }
+
+            throw error;
+
         }
 
-        return toDomain(document);
     }
 
 

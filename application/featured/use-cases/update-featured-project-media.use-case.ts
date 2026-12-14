@@ -1,5 +1,11 @@
 import type { FeaturedProjectRepository } from "../../../domain/featured/repositories/featured-project.repository.js";
 
+import type { FeaturedProject } from
+    "../../../domain/featured/entities/featured-project.entity.js";
+
+import { InvalidMediaUpdateError } from
+    "../errors/invalid-media-update.error.js";
+
 import { ProjectMedia } from "../../../domain/featured/value-objects/project-media.value-object.js";
 
 import type { MediaStorage } from "../ports/media/media-storage.js";
@@ -34,10 +40,12 @@ export class UpdateFeaturedProjectMediaUseCase {
         private readonly mediaStorage: MediaStorage
     ) {}
 
+    
     async execute(
         id: string,
         input: UpdateFeaturedProjectMediaInput
-    ) {
+    ): Promise<FeaturedProject> {
+
         const project = await this.repository.findById(id);
 
         if (!project) {
@@ -49,7 +57,9 @@ export class UpdateFeaturedProjectMediaUseCase {
             input.video === undefined &&
             input.thumbnail === undefined
         ) {
-            throw new Error("At least one media change must be provided.");
+            throw new InvalidMediaUpdateError(
+                "At least one media change must be provided."
+            );
         }
 
         const oldMedia = project.media.toObject();
@@ -58,10 +68,11 @@ export class UpdateFeaturedProjectMediaUseCase {
 
         const uploadedAssets: UploadedAsset[] = [];
 
-        let newMedia: ProjectMedia;
+        let updatedProject: FeaturedProject;
 
         try {
-            newMedia = await this.buildMedia(
+
+            const newMedia = await this.buildMedia(
                 oldMedia,
                 input,
                 uploadedAssets
@@ -69,12 +80,18 @@ export class UpdateFeaturedProjectMediaUseCase {
 
             project.updateMedia(newMedia);
 
-            await this.repository.update(project);
+            const result = await this.repository.update(project);
+
+            if (!result) {
+                throw new FeaturedProjectNotFoundError(id);
+            }
+
+            updatedProject = result;
 
         } catch (error) {
-            const cleanupErrors = await this.cleanupUploadedAssets(
-                uploadedAssets
-            );
+
+            const cleanupErrors =
+                await this.cleanupUploadedAssets(uploadedAssets);
 
             if (cleanupErrors.length > 0) {
                 throw new MediaUpdateRollbackError([
@@ -84,13 +101,13 @@ export class UpdateFeaturedProjectMediaUseCase {
             }
 
             throw error;
+
         }
 
-        // Persistence succeeded. From this point onward,
-        // we must never roll back the newly uploaded assets.
+
         const cleanupErrors = await this.deleteReplacedAssets(
             oldMedia,
-            newMedia!.toObject()
+            updatedProject.media.toObject()
         );
 
         if (cleanupErrors.length > 0) {
@@ -99,7 +116,8 @@ export class UpdateFeaturedProjectMediaUseCase {
             );
         }
 
-        return project;
+        return updatedProject;
+
     }
 
     private validateInput(

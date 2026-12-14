@@ -1,140 +1,135 @@
-import type { ProjectMedia } from "../value-objects/project-media.value-object.js";
-import { InvalidFeaturedProjectError } from "../errors/invalid-featured-project.error.js"
+import type {
+    FeaturedProjectProps,
+    FeaturedProjectStatus,
+    FeaturedProjectServiceType,
+    UpdateFeaturedProjectDetails
+} from "../types/featured-project.types.js";
 
-export type FeaturedProjectStatus = "draft" | "published";
+import type { ProjectMedia } from
+    "../value-objects/project-media.value-object.js";
 
-export type FeaturedProjectServiceType =
-    | "business_website"
-    | "internal_tool"
-    | "automated_workflow";
-
-export interface FeaturedProjectProps {
-    id: string;
-    title: string;
-    description: string | null;
-    link: string | null;
-    serviceType: FeaturedProjectServiceType;
-    status: FeaturedProjectStatus;
-    media: ProjectMedia;
-    createdAt: Date;
-    updatedAt: Date;
-}
-
-export interface UpdateFeaturedProjectDetails {
-    title?: string;
-    description?: string | null;
-    link?: string | null;
-    serviceType?: FeaturedProjectServiceType;
-}
+import { InvalidFeaturedProjectError } from
+    "../errors/invalid-featured-project.error.js";
 
 export class FeaturedProject {
-    private readonly _id: string;
 
-    private _title: string;
-    private _description: string | null;
-    private _link: string | null;
-    private _serviceType: FeaturedProjectServiceType;
-    private _status: FeaturedProjectStatus;
-    private _media: ProjectMedia;
+    private constructor(
+        private readonly props: FeaturedProjectProps
+    ) {}
 
-    private readonly _createdAt: Date;
-    private _updatedAt: Date;
 
-    constructor(props: FeaturedProjectProps) {
+    static create(
+        props: FeaturedProjectProps
+    ): FeaturedProject {
+
         if (!props.id.trim()) {
             throw new InvalidFeaturedProjectError(
                 "Featured project ID cannot be empty."
             );
         }
 
-        this._id = props.id;
-        this._title = FeaturedProject.validateTitle(props.title);
-        this._description = props.description;
-        this._link = FeaturedProject.validateLink(props.link);
-        this._serviceType = props.serviceType;
-        this._status = props.status;
-        this._media = props.media;
+        return new FeaturedProject({
+            ...props,
+            title: this.validateTitle(props.title),
+            link: this.validateLink(props.link),
+            createdAt: new Date(props.createdAt),
+            updatedAt: new Date(props.updatedAt)
+        });
 
-        this._createdAt = new Date(props.createdAt);
-        this._updatedAt = new Date(props.updatedAt);
     }
 
+
     get id(): string {
-        return this._id;
+        return this.props.id;
     }
 
     get title(): string {
-        return this._title;
+        return this.props.title;
     }
 
     get description(): string | null {
-        return this._description;
+        return this.props.description;
     }
 
     get link(): string | null {
-        return this._link;
+        return this.props.link;
     }
 
     get serviceType(): FeaturedProjectServiceType {
-        return this._serviceType;
+        return this.props.serviceType;
     }
 
     get status(): FeaturedProjectStatus {
-        return this._status;
+        return this.props.status;
     }
 
     get media(): ProjectMedia {
-        return this._media;
+        return this.props.media;
     }
 
     get createdAt(): Date {
-        return new Date(this._createdAt);
+        return new Date(this.props.createdAt);
     }
 
     get updatedAt(): Date {
-        return new Date(this._updatedAt);
+        return new Date(this.props.updatedAt);
     }
 
-    updateDetails(data: UpdateFeaturedProjectDetails): void {
-        if (data.title !== undefined) {
-            this._title = FeaturedProject.validateTitle(data.title);
-        }
+
+    updateDetails(
+        data: UpdateFeaturedProjectDetails
+    ): void {
+
+        const title = data.title !== undefined
+            ? FeaturedProject.validateTitle(data.title)
+            : this.props.title;
+
+        const link = data.link !== undefined
+            ? FeaturedProject.validateLink(data.link)
+            : this.props.link;
+
+        this.props.title = title;
+        this.props.link = link;
 
         if (data.description !== undefined) {
-            this._description = data.description;
-        }
-
-        if (data.link !== undefined) {
-            this._link = FeaturedProject.validateLink(data.link);
+            this.props.description = data.description;
         }
 
         if (data.serviceType !== undefined) {
-            this._serviceType = data.serviceType;
+            this.props.serviceType = data.serviceType;
         }
 
-        this.touch();
     }
+
 
     updateMedia(media: ProjectMedia): void {
-        this._media = media;
-        this.touch();
+        this.props.media = media;
     }
+
 
     publish(): void {
-        this._status = "published";
-        this.touch();
+        this.props.status = "published";
     }
+
 
     unpublish(): void {
-        this._status = "draft";
-        this.touch();
+        this.props.status = "draft";
     }
 
-    private touch(): void {
-        this._updatedAt = new Date();
+
+    toObject(): FeaturedProjectProps {
+
+        return {
+            ...this.props,
+            createdAt: new Date(this.props.createdAt),
+            updatedAt: new Date(this.props.updatedAt)
+        };
+
     }
 
-    private static validateTitle(title: string): string {
+
+    static validateTitle(title: string): string {
+
         const normalizedTitle = title.trim();
 
         if (!normalizedTitle) {
@@ -144,9 +139,14 @@ export class FeaturedProject {
         }
 
         return normalizedTitle;
+
     }
 
-    private static validateLink(link: string | null): string | null {
+
+    static validateLink(
+        link: string | null
+    ): string | null {
+
         if (link === null || link.trim() === "") {
             return null;
         }
@@ -154,17 +154,26 @@ export class FeaturedProject {
         const normalizedLink = link.trim();
 
         try {
+
             const url = new URL(normalizedLink);
 
-            if (url.protocol !== "http:" && url.protocol !== "https:") {
+            if (
+                url.protocol !== "http:" &&
+                url.protocol !== "https:"
+            ) {
                 throw new Error();
             }
 
             return normalizedLink;
+
         } catch {
+
             throw new InvalidFeaturedProjectError(
                 "Featured project link must be a valid HTTP or HTTPS URL."
             );
+
         }
+
     }
+
 }

@@ -14,6 +14,16 @@ import { InvalidCredentialsError } from "../../../application/auth/errors/invali
 
 import { InvalidEmailError } from "../../../domain/admin/errors/invalid-email.error.js";
 
+import { UnauthenticatedError } from "../../../application/auth/errors/unauthenticated.error.js";
+
+import { AdminNotFoundError } from "../../../application/admin/errors/admin-not-found.error.js";
+
+import { AdminEmailAlreadyExistsError } from "../../../application/admin/errors/admin-email-already-exists.error.js";
+
+import { InvalidAdminError } from "../../../domain/admin/errors/invalid-admin.error.js";
+
+import { InvalidPasswordError } from "../../../application/auth/errors/invalid-password.error.js";
+
 export interface HttpError {
     statusCode: number;
     code: string;
@@ -26,6 +36,14 @@ export function mapHttpError(error: unknown): HttpError {
             statusCode: 404,
             code: "FEATURED_PROJECT_NOT_FOUND",
             message: (error as Error).message
+        };
+    }
+
+    if (error instanceof UnauthenticatedError) {
+        return {
+            statusCode: 401,
+            code: "UNAUTHENTICATED",
+            message: error.message
         };
     }
 
@@ -82,6 +100,41 @@ export function mapHttpError(error: unknown): HttpError {
             statusCode: 500,
             code: "MEDIA_CLEANUP_FAILED",
             message: "The project was updated, but some previous media assets could not be deleted."
+        };
+    }
+
+    if (error instanceof AdminNotFoundError) {
+        return {
+            statusCode: 404,
+            code: "ADMIN_NOT_FOUND",
+            message: "Administrator was not found."
+        };
+    }
+
+
+    if (error instanceof AdminEmailAlreadyExistsError) {
+        return {
+            statusCode: 409,
+            code: "ADMIN_EMAIL_ALREADY_EXISTS",
+            message: "An administrator with this email already exists."
+        };
+    }
+
+
+    if (error instanceof InvalidAdminError) {
+        return {
+            statusCode: 400,
+            code: "INVALID_ADMIN",
+            message: error.message
+        };
+    }
+
+
+    if (error instanceof InvalidPasswordError) {
+        return {
+            statusCode: 400,
+            code: "INVALID_PASSWORD",
+            message: error.message
         };
     }
 

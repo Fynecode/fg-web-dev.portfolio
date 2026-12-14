@@ -34,6 +34,11 @@ import { CreateDeviceRecordUseCase } from
 import { CreateSessionUseCase } from
     "../application/auth/use-cases/create-session.use-case.js";
 
+import { AuthenticateUseCase } from
+    "../application/auth/use-cases/authenticate.use-case.js";
+
+import { createAuthenticateMiddleware } from
+    "../presentation/http/middleware/authenticate.middleware.js";
 
 // Application workflows
 import { LoginWorkflow } from
@@ -101,6 +106,10 @@ export function createAuthComposition(
             refreshTokenService
         );
 
+    const authenticateUseCase = new AuthenticateUseCase(
+        tokenService,
+        sessionRepository
+    );
 
     // 4. Workflows
     const loginWorkflow = new LoginWorkflow(
@@ -122,8 +131,12 @@ export function createAuthComposition(
         cookieConfig
     );
 
+    const authenticate = createAuthenticateMiddleware(
+        authenticateUseCase
+    );
 
     return {
         loginController,
+        authenticate
     };
 }

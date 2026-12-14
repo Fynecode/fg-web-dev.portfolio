@@ -3,13 +3,13 @@ import { fileURLToPath } from "url";
 import path from 'path' 
 
 import authRouter from "./presentation/http/routes/auth.routes.js";
-
-import featuredRouter from './routes/featured.route.js';
-import publicRouter from './routes/public.route.js';
+import featuredRouter from "./presentation/http/routes/featured-project.routes.js";
+import publicRouter from "./presentation/http/routes/public.routes.js";
+import adminRouter from "./presentation/http/routes/admin.routes.js";
 
 import appMiddlewares from './middleware/app.middlewares.js';
 import { uploadsCors } from './middleware/app.middlewares.js';
-import { errorHandler } from './presentation/http/middleware/error-handler.middleware.ts'
+import { errorHandler } from './presentation/http/middleware/error-handler.middleware.js'
 
 import db  from './database/db.js';
 import { PORT } from './config/config.js';
@@ -22,14 +22,12 @@ app.use(appMiddlewares);
 app.use('/uploads', uploadsCors, express.static(path.join(__dirname, '../uploads')));
 
 app.use("/api/auth", authRouter);
+app.use("/api/admin", adminRouter);
 
-// app.use('/api/auth', authRouter);
-// app.use('/api/admin', adminRouter);
+
 // app.use('/api/refresh', refreshRouter);
 app.use('/api/featured', featuredRouter);
 app.use('/api/public', publicRouter);
-
-app.use(errorHandler)
 
 process.on('uncaughtException', (err) =>{
     console.log("Uncaught Exception:", err.message)
@@ -45,6 +43,8 @@ app.get('/', (req, res) => {
     console.log('App started on port 8080')
     res.send('Node server running on port 8080');
 });
+
+app.use(errorHandler)
 
 db().then(() =>{
     app.listen(PORT, () =>{

@@ -1,5 +1,7 @@
 import type { Types } from "mongoose";
 
+import { MongooseIdMapper } from "../shared/mongoose-id.mapper.js";
+
 import { SESSION_POLICY } from
     "../../../../domain/session/policies/session.policy.js";
 
@@ -28,14 +30,7 @@ type SessionDocument = SessionRecord & {
 
 function toDomain(document: SessionDocument): Session {
     return new Session({
-        id: document._id.toString(),
-        adminId: document.adminId,
-        deviceRecordId: document.deviceRecordId,
-        tokens: document.tokens,
-        createdAt: document.createdAt,
-        updatedAt: document.updatedAt,
-        expiresAt: document.expiresAt,
-        revokedAt: document.revokedAt,
+        ...MongooseIdMapper.toDomain(document)
     });
 }
 

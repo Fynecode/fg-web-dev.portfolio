@@ -1,14 +1,27 @@
 import type { DeviceRecordRepository } from
     "../../../../domain/security/repositories/device-record.repository.js";
 
+import { MongooseIdMapper } from "../shared/mongoose-id.mapper.js";
+
 import type { DeviceInfo } from
     "../../../../domain/session/types/device-info.type.js";
 
-import type { DeviceRecordProps } from
+import { type DeviceRecordProps, DeviceRecord } from
     "../../../../domain/security/entities/device-record.entity.js";
 
-import { DeviceRecordModel } from "./device-record.model.js";
-import { DeviceRecordMapper } from "./device-record.mapper.js";
+import { DeviceRecordModel, DeviceRecordRecord } from "./device-record.model.js";
+
+import { Types } from "mongoose";
+
+type DeviceRecordDocument = {
+    _id: Types.ObjectId;
+} & DeviceRecordRecord;
+
+function toDomain(document: DeviceRecordDocument): DeviceRecord {
+    return DeviceRecord.create({
+        ...MongooseIdMapper.toDomain(document),
+    });
+}
 
 export class MongooseDeviceRecordRepository
     implements DeviceRecordRepository {
@@ -21,7 +34,7 @@ export class MongooseDeviceRecordRepository
     ) {
         const document = await DeviceRecordModel.create(data);
 
-        return DeviceRecordMapper.toDomain(
+        return toDomain(
             document.toObject()
         );
     }
@@ -35,7 +48,7 @@ export class MongooseDeviceRecordRepository
             return null;
         }
 
-        return DeviceRecordMapper.toDomain(document);
+        return toDomain(document);
     }
 
     async findByTokenHash(
@@ -50,7 +63,7 @@ export class MongooseDeviceRecordRepository
             return null;
         }
 
-        return DeviceRecordMapper.toDomain(document);
+        return toDomain(document);
     }
 
     async updateDevice(

@@ -11,5 +11,5 @@ export interface AdminRepository {
     update(
         id: string,
         data: Pick<AdminProps, "name">
-    ): Promise<Admin>;
+    ): Promise<Admin | null>;
 }

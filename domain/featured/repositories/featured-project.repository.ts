@@ -1,20 +1,32 @@
-import type { FeaturedProject } from "../entities/featured-project.entity.js";
+import type { FeaturedProject } from
+    "../entities/featured-project.entity.js";
 
 import type {
     FeaturedProjectId,
-    FeaturedProjectFilters
+    FeaturedProjectFilters,
+    NewFeaturedProjectData
 } from "../types/featured-project.types.js";
 
 export interface FeaturedProjectRepository {
-    create(project: FeaturedProject): Promise<void>;
 
-    update(project: FeaturedProject): Promise<void>;
+    create(
+        data: NewFeaturedProjectData
+    ): Promise<FeaturedProject>;
 
-    findById(id: FeaturedProjectId): Promise<FeaturedProject | null>;
+    update(
+        project: FeaturedProject
+    ): Promise<FeaturedProject | null>;
+
+    findById(
+        id: FeaturedProjectId
+    ): Promise<FeaturedProject | null>;
 
     findAll(
         filters?: FeaturedProjectFilters
     ): Promise<FeaturedProject[]>;
 
-    deleteById(id: FeaturedProjectId): Promise<boolean>;
+    deleteById(
+        id: FeaturedProjectId
+    ): Promise<boolean>;
+
 }

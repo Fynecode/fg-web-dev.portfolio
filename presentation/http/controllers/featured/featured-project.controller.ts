@@ -20,6 +20,7 @@ import type { DeleteFeaturedProjectUseCase } from "../../../../application/featu
 
 import type { MediaFile } from "../../../../application/featured/ports/media/media-storage.types.js";
 import type { UpdateFeaturedProjectMediaInput } from "../../../../application/featured/use-cases/update-featured-project-media.use-case.js";
+import { GetPublishedFeaturedProjectsRequest } from "../../validators/featured/featured-project.validators.js";
 
 
 type ValidatedRequest<T> = T;
@@ -44,6 +45,7 @@ interface UpdateProjectRequest {
 interface ProjectFiltersRequest {
     query: Parameters<GetFeaturedProjectsUseCase["execute"]>[0];
 }
+
 
 
 export class FeaturedProjectController {
@@ -215,15 +217,29 @@ export class FeaturedProjectController {
     };
 
 
+    
     getPublished: RequestHandler = async (_req, res) => {
-        const projects = await this.getPublishedFeaturedProjects.execute();
+
+        const { params } =
+            this.getValidated<GetPublishedFeaturedProjectsRequest>(
+                res
+            );
+
+
+        const projects =
+            await this.getPublishedFeaturedProjects.execute(
+                params.serviceType
+            );
+
 
         res.status(200).json({
             success: true,
-            data: projects.map(project => this.toResponse(project))
+            data: projects.map(project =>
+                this.toResponse(project)
+            )
         });
-    };
 
+    };
 
     delete: RequestHandler = async (req, res) => {
         const { params } = this.getValidated<ProjectParams>(res);

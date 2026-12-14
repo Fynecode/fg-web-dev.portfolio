@@ -7,7 +7,7 @@ export default class AuthService extends BaseService {
   }
 
   async adminLogin(form) {
-    const res = await this.fetch.post(`${this.base_route}/sign-in`, form)
+    const res = await this.fetch.post(`${this.base_route}/login`, form)
     if (res.status === 404) throw new Error('Invalid password or email')
     return this.handleResponse(res, 'Failed to validate admin')
   }

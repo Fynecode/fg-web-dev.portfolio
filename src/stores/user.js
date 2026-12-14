@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import AdminServices from '@/utils/admin.util'
-import router from '@/router'
 
 const adminServ = new AdminServices()
 

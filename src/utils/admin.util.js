@@ -6,7 +6,7 @@ export default class AdminService extends BaseService {
   }
 
   async getAdmin() {
-    const res = await this.fetch.get(`${this.base_route}/`)
+    const res = await this.fetch.get(`${this.base_route}/me`)
     return this.handleResponse(res, 'Failed to fetch admin')
   }
 

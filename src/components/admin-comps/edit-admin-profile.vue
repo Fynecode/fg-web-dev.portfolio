@@ -1,57 +1,154 @@
-<script setup>
-import { ref, watch } from 'vue'
-import { UserPen, Lock, X } from 'lucide-vue-next'
-import editProfile from '../edit-admin-comps/edit-profile.vue';
-import editPassword from '../edit-admin-comps/edit-password.vue';
 
-const emits = defineEmits(['close'])
-const props = defineProps({
-  initialTab: { type: String, default: 'details' }
-})
-const activeTab = ref(props.initialTab) // default
+<script setup lang="ts">
+
+import { ref, watch } from "vue";
+
+import {
+    UserPen,
+    Mail,
+    Lock,
+    X
+} from "lucide-vue-next";
+
+import EditProfile from
+    "../edit-admin-comps/edit-profile.vue";
+
+import EditEmail from
+    "../edit-admin-comps/edit-email.vue";
+
+import EditPassword from
+    "../edit-admin-comps/edit-password.vue";
+
+import { useAdminStore } from
+    "@/features/admin/admin.store";
+
+import type { AdminEditTab } from
+    "@/features/admin/admin.types";
+
+
+const props = withDefaults(
+
+    defineProps<{
+        initialTab?: AdminEditTab;
+    }>(),
+
+    {
+        initialTab: "details"
+    }
+
+);
+
+
+const emit = defineEmits<{
+    close: [];
+}>();
+
+
+const adminStore = useAdminStore();
+
+const activeTab = ref<AdminEditTab>(
+    props.initialTab
+);
+
+
+const tabs = [
+
+    {
+        id: "details",
+        label: "Edit profile",
+        icon: UserPen
+    },
+
+    {
+        id: "email",
+        label: "Change email",
+        icon: Mail
+    },
+
+    {
+        id: "password",
+        label: "Change password",
+        icon: Lock
+    }
+
+] as const;
+
 
 watch(
-  () => props.initialTab,
-  (tab) => {
-    if (tab) activeTab.value = tab
-  }
-)
+    () => props.initialTab,
+    tab => {
+        activeTab.value = tab;
+    }
+);
 
-const setTab = (tab) => {
-  activeTab.value = tab
-}
 </script>
 
-<template>
-  <div class="overlay">
-    <div class="container">
-      <div class="controls">
-        <button
-          type="button"
-          class="close-btn"
-          :class="{ active: activeTab === 'details' }"
-          @click="setTab('details')"
-        >
-          <UserPen />
-        </button>
-        <button
-          type="button"
-          class="close-btn"
-          :class="{ active: activeTab === 'password' }"
-          @click="setTab('password')"
-        >
-          <Lock />
-        </button>
-        <button type="button" class="close-btn" @click="emits('close')">
-          <X />
-        </button>
-      </div>
 
-      <!-- Conditional rendering of child components -->
-      <editProfile v-if="activeTab === 'details'" @success="emits('close')" />
-      <editPassword v-else @success="emits('close')" />
+<template>
+
+    <div class="overlay">
+
+        <div
+            class="container"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit administrator"
+        >
+
+            <div class="controls">
+
+                <button
+                    v-for="tab in tabs"
+                    :key="tab.id"
+                    type="button"
+                    class="close-btn"
+                    :class="{ active: activeTab === tab.id }"
+                    :title="tab.label"
+                    :aria-label="tab.label"
+                    :aria-pressed="activeTab === tab.id"
+                    :disabled="adminStore.isUpdating"
+                    @click="activeTab = tab.id"
+                >
+
+                    <component :is="tab.icon" />
+
+                </button>
+
+
+                <button
+                    type="button"
+                    class="close-btn"
+                    aria-label="Close dialog"
+                    :disabled="adminStore.isUpdating"
+                    @click="emit('close')"
+                >
+
+                    <X />
+
+                </button>
+
+            </div>
+
+
+            <EditProfile
+                v-if="activeTab === 'details'"
+                @success="emit('close')"
+            />
+
+            <EditEmail
+                v-else-if="activeTab === 'email'"
+                @success="emit('close')"
+            />
+
+            <EditPassword
+                v-else
+                @success="emit('close')"
+            />
+
+        </div>
+
     </div>
-  </div>
+
 </template>
 
 <style scoped>
@@ -70,8 +167,10 @@ const setTab = (tab) => {
 }
 
 .container {
-  width: 50%;
-  height: 70%;
+  width: min(90vw, 640px);
+min-height: 440px;
+max-height: 90vh;
+overflow-y: auto;
   background-color: var(--off-color);
   border-radius: 10px;
   position: relative;

@@ -20,6 +20,17 @@
           <button
             type="button"
             class="bg-white/10 hover:bg-white/20 transition p-2 rounded"
+            @click="openModal('email')"
+            aria-label="Change email"
+            title="Change email"
+          >
+
+            <Mail class="w-4 h-4" />
+
+          </button>
+          <button
+            type="button"
+            class="bg-white/10 hover:bg-white/20 transition p-2 rounded"
             @click="openModal('password')"
             aria-label="Change password"
             title="Change password"
@@ -50,7 +61,7 @@
           <Shield class="w-5 h-5 text-white/70" />
           <div>
             <p class="text-white/60 text-xs uppercase tracking-wide">Role</p>
-            <p class="text-lg capitalize">{{ user.role || 'admin' }}</p>
+            <p class="text-lg capitalize">{{ adminStore.admin?.role }}</p>
           </div>
         </div>
 
@@ -69,30 +80,46 @@
   </Teleport>
 </template>
 
-<script setup>
-import { onMounted, computed, ref } from 'vue'
-import { User, Mail, Shield, UserPen, Lock } from 'lucide-vue-next'
-import adminNav from '@/components/admin-nav.vue'
-import { useAdminStore } from '@/stores/user'
-import editAdminProfile from '@/components/admin-comps/edit-admin-profile.vue'
 
-const adminStore = useAdminStore()
-const user = computed(() => adminStore.user)
-const modalOpen = ref(false)
-const activeTab = ref('details')
+<script setup lang="ts">
 
-const openModal = (tab) => {
-  activeTab.value = tab
-  modalOpen.value = true
+import { computed, ref } from "vue";
+
+import {
+    User,
+    Mail,
+    Shield,
+    UserPen,
+    Lock
+} from "lucide-vue-next";
+
+import AdminNav from "@/components/admin-nav.vue";
+
+import EditAdminProfile from
+    "@/components/admin-comps/edit-admin-profile.vue";
+
+import { useAdminStore } from
+    "@/features/admin/admin.store";
+
+import type { AdminEditTab } from
+    "@/features/admin/admin.types";
+
+
+const adminStore = useAdminStore();
+
+const user = computed(() => adminStore.profile);
+
+const modalOpen = ref(false);
+
+const activeTab = ref<AdminEditTab>("details");
+
+
+function openModal(tab: AdminEditTab): void {
+
+    activeTab.value = tab;
+
+    modalOpen.value = true;
+
 }
 
-onMounted(async () => {
-  if (!adminStore.user) {
-    try {
-      await adminStore.initAdmin()
-    } catch (err) {
-      // keep UI simple; auth guard can handle redirect if needed
-    }
-  }
-})
 </script>

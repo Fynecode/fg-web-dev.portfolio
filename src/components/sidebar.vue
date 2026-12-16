@@ -1,123 +1,204 @@
-<script setup>
-import { RouterLink, useRoute } from 'vue-router';
-import { ref, watch, computed } from 'vue';
-import { LayoutDashboard, Settings, LogOut } from 'lucide-vue-next';
-import { handleAdminLogout } from '@/utils/admin.logout.util';
 
-const props = defineProps({
-  user: {type: Object, required: true}
-})
+<script setup lang="ts">
+
+import { RouterLink, useRoute } from "vue-router";
+
+import { ref, watch } from "vue";
+
+import {
+    LayoutDashboard,
+    Settings,
+    LogOut
+} from "lucide-vue-next";
+
+import { useLogout } from "@/composables/use-logout";
+
 
 const route = useRoute();
-const prevActive = ref(null);
-const currentActive = ref(route.path);
-const projectsOpen = ref(false);
 
-// Mobile nav variables
+const { logout, authStore } = useLogout();
+
 const isOpen = ref(false);
-const mobileOpenDropdown = ref(null); // track which dropdown is open
+
+
+const menuItems = [
+
+    {
+        icon: LayoutDashboard,
+        label: "Dashboard",
+        to: "/dashboard"
+    },
+
+    {
+        icon: Settings,
+        label: "Settings",
+        to: "/settings"
+    }
+
+];
+
+
+function isActive(path: string): boolean {
+
+    if (path === "/dashboard") {
+
+        return (
+            route.path === path ||
+            route.path.startsWith("/projects/")
+        );
+
+    }
+
+    return route.path === path;
+
+}
+
 
 watch(
-  () => route.path,
-  (newPath, oldPath) => {
-    prevActive.value = oldPath;
-    currentActive.value = newPath;
-  }
+    () => route.path,
+    () => {
+        isOpen.value = false;
+    }
 );
 
-const menuItems = computed(() => {
-  
-  return [
-    { icon: LayoutDashboard, label: 'Dashboard', to: '/dashboard' },
-    { icon: Settings, label: 'Settings', to: '/settings' },
-  ]
-})
-
-// check if route matches for underline highlight
-const isActive = (path) => currentActive.value === path;
-
-const toggleMobileDropdown = (label) => {
-  mobileOpenDropdown.value = mobileOpenDropdown.value === label ? null : label;
-};
 </script>
 
+
 <template>
-  <!-- Desktop Sidebar -->
-  <nav class="desktop-nav z-30">
-    <div class="brand">Fynecode</div>
-    <ul class="desktop-nav-list">
-      <li 
-        v-for="item in menuItems" 
-        :key="item.label" 
-        @mouseenter="item.dropdown && (projectsOpen = true)" 
-        @mouseleave="item.dropdown && (projectsOpen = false)"
-      >
-        <!-- Single link -->
-        <RouterLink 
-          v-if="!item.dropdown" 
-          :to="item.to" 
-          @click="item.action?.()" 
-          :class="isActive(item.to) ? 'active-nav' : 'inactive-nav'"
-          class="item-label"
+
+    <!-- Desktop navigation -->
+
+    <nav class="desktop-nav z-30">
+
+        <div class="brand">Fynecode</div>
+
+        <ul class="desktop-nav-list">
+
+            <li
+                v-for="item in menuItems"
+                :key="item.label"
+            >
+
+                <RouterLink
+                    :to="item.to"
+                    :class="
+                        isActive(item.to)
+                            ? 'active-nav'
+                            : 'inactive-nav'
+                    "
+                    class="item-label"
+                >
+
+                    <component
+                        :is="item.icon"
+                        class="icons"
+                    />
+
+                    {{ item.label }}
+
+                </RouterLink>
+
+            </li>
+
+        </ul>
+
+        <button
+            class="logout-btn"
+            type="button"
+            :disabled="authStore.isLoggingOut"
+            @click="logout"
         >
-          <component :is="item.icon" class="icons"/> {{ item.label }}
-        </RouterLink>
-      </li>
-    </ul>
-    <button class="logout-btn" type="button" @click="handleAdminLogout">
-      <LogOut class="icons" /> Logout
-    </button>
-  </nav>
 
-  <!-- Mobile Nav -->
-  <nav class="mobile-nav" :class="isOpen ? 'open' : 'closed'">
-    <div class="mobile-brand-fixed">Fynecode</div>
-    <button class="burger-menu" @click="isOpen = !isOpen">
-      <span></span>
-      <span></span>
-      <span></span>
-    </button>
-    <Transition name="drop">
-      <ul v-show="isOpen" class="mobile-menu">
-        <li v-for="item in menuItems" :key="item.label">
-          <!-- Single link -->
-          <RouterLink 
-            v-if="!item.dropdown" 
-            :to="item.to" 
-            @click="item.action?.()" 
-            :class="isActive(item.to) ? 'active-nav' : 'inactive-nav'"
-          >
-            {{ item.label }}
-          </RouterLink>
+            <LogOut class="icons" />
 
-          <!-- Animated dropdown -->
-          <div v-else>
-            <span class="mobile-dropdown-toggle" @click="toggleMobileDropdown(item.label)">
-              {{ item.label }}
-            </span>
-            <Transition name="drop">
-              <ul v-show="mobileOpenDropdown === item.label" class="mobile-dropdown">
-                <li v-for="sub in item.dropdown" :key="sub.label">
-                  <RouterLink 
-                    :to="sub.to"
-                    @click="sub.action?.()" 
-                    :class="isActive(sub.to) ? 'active-nav' : 'inactive-nav'"
-                  >
-                    {{ sub.label }}
-                  </RouterLink>
+            {{
+                authStore.isLoggingOut
+                    ? "Logging out..."
+                    : "Logout"
+            }}
+
+        </button>
+
+    </nav>
+
+
+    <!-- Mobile navigation -->
+
+    <nav
+        class="mobile-nav"
+        :class="isOpen ? 'open' : 'closed'"
+    >
+
+        <div class="mobile-brand-fixed">
+
+            Fynecode
+
+        </div>
+
+        <button
+            type="button"
+            class="burger-menu"
+            aria-label="Toggle navigation"
+            :aria-expanded="isOpen"
+            @click="isOpen = !isOpen"
+        >
+
+            <span></span>
+            <span></span>
+            <span></span>
+
+        </button>
+
+        <Transition name="drop">
+
+            <ul v-show="isOpen" class="mobile-menu">
+
+                <li
+                    v-for="item in menuItems"
+                    :key="item.label"
+                >
+
+                    <RouterLink
+                        :to="item.to"
+                        :class="
+                            isActive(item.to)
+                                ? 'active-nav'
+                                : 'inactive-nav'
+                        "
+                        @click="isOpen = false"
+                    >
+
+                        {{ item.label }}
+
+                    </RouterLink>
+
                 </li>
-              </ul>
-            </Transition>
-          </div>
-        </li>
-        <li>
-          <button class="logout-btn mobile-logout" type="button" @click="handleAdminLogout">
-            Logout
-          </button>
-        </li>
-      </ul>
-    </Transition>
-  </nav>
+
+                <li>
+
+                    <button
+                        class="logout-btn mobile-logout"
+                        type="button"
+                        :disabled="authStore.isLoggingOut"
+                        @click="logout"
+                    >
+
+                        {{
+                            authStore.isLoggingOut
+                                ? "Logging out..."
+                                : "Logout"
+                        }}
+
+                    </button>
+
+                </li>
+
+            </ul>
+
+        </Transition>
+
+    </nav>
+
 </template>
 
 <style scoped>

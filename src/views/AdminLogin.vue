@@ -1,20 +1,20 @@
 <template>
   <main class="admin-login" aria-label="Admin Login Page">
-    <form @submit="handleSubmit" class="form-container" aria-label="Admin Login Form">
+    <form @submit.prevent="handleSubmit" class="form-container" aria-label="Admin Login Form">
       <div class="form-header">
         <h2 class="text-white text-4xl">Login</h2>
       </div>
       <div>
         <div class="floating-label">
-          <input ref="emailInput" v-model="form.email" type="text" id="email" name="email" placeholder=""  aria-label="Email address"/>
+          <input ref="emailInput" v-model="form.email" type="email" id="email" name="email" placeholder="" autocomplete="username" aria-label="Email address" required/>
           <label for="email">Email</label>
         </div>
         <div class="floating-label">
-          <input ref="passwordInput" v-model="form.password" :type="passType" id="password" name="password" placeholder=""  aria-label="Password"/>
+          <input ref="passwordInput" v-model="form.password" :type="passType" id="password" name="password" placeholder="" autocomplete="current-password" aria-label="Password" required/>
           <label for="password">Password</label>
           <component :is="passType === 'password'? Eye : EyeOff" class="icon" @click="togglePassType" />
         </div>
-        <button type="submit" class="bg-white p-2 w-[60%] cursor-pointer hover:bg-white/90 transition-all rounded flex flex-row gap-2 justify-center items-center" aria-label="Submit login form"><loader2 :class="auth.loading? 'animate-spin':'hidden'"/> Login</button>
+        <button type="submit" :disabled="auth.isLoggingIn" class="bg-white p-2 w-[60%] cursor-pointer hover:bg-white/90 transition-all rounded flex flex-row gap-2 justify-center items-center" aria-label="Submit login form"><loader2 :class="auth.isLoggingIn? 'animate-spin':'hidden'"/> {{ auth.isLoggingIn ? "Logging in..." : "Login" }} </button>
         <RouterLink to="/forgot-password" class="text-sm text-white/70 hover:text-white underline underline-offset-4">
           Forgot password?
         </RouterLink>
@@ -24,74 +24,87 @@
 
 </template>
 
-<script setup>
-  import { ref, nextTick } from 'vue';
-  import { useRouter } from 'vue-router';
-  import { formUtility } from '@/utils/form.utils.js';
-  import { useAuthStore } from '@/stores/auth.store.js';
-  import { useAdminStore } from '@/stores/user';
-  import { Eye, EyeOff, Loader2 } from 'lucide-vue-next';
-  import { useToast } from 'vue-toastification';
 
-  const formUtil = new formUtility();
-  const toast = useToast();
-  const router = useRouter();
-  const auth = useAuthStore()
-  const form = ref({
-    email: '',
-    password: ''
-  })
+<script setup lang="ts">
 
-  const admin = useAdminStore()
+import { ref, reactive } from "vue";
 
-  const emailInput = ref(null)
-  const passwordInput = ref(null)
-  const passType = ref("password")
+import {
+    Eye,
+    EyeOff,
+    Loader2
+} from "lucide-vue-next";
 
-  const togglePassType = () =>{
-    if(passType.value === "password"){
-      passType.value = "text"
-      return
-    }else{
-      passType.value = "password"
-      return
+import { useToast } from "vue-toastification";
+
+import { useAuthStore } from
+    "@/features/auth/auth.store";
+
+import type { LoginInput } from
+    "@/features/auth/auth.types";
+
+
+const toast = useToast();
+
+const auth = useAuthStore();
+
+
+const form = reactive<LoginInput>({
+
+    email: "",
+
+    password: ""
+
+});
+
+
+const passType = ref<"password" | "text">(
+    "password"
+);
+
+
+function togglePassType(): void {
+
+    passType.value =
+        passType.value === "password"
+            ? "text"
+            : "password";
+
+}
+
+
+async function handleSubmit(): Promise<void> {
+
+    if (auth.isLoggingIn) {
+        return;
     }
-  }
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
 
-    // Check if the form is complete
-    if (!formUtil.isFormComplete(form.value)) {
-      toast.error('All fields required');
-      await nextTick()
-      if (!form.value.email) emailInput.value && emailInput.value.focus()
-      else if (!form.value.password) passwordInput.value && passwordInput.value.focus()
-      return
-    }
-
-    // Check if email is valid
-    if (!formUtil.isEmailValid(form.value.email)) {
-      toast.error('Invalid email');
-      await nextTick()
-      emailInput.value && emailInput.value.focus()
-      return;
-    }
-
-    // Send data to backend
     try {
-      const res = await auth.adminLogin(form.value)
-      admin.user = res.admin
-      if(res.success === true) toast.success('Welcome back')
-      if(auth.error){
-        toast.error(auth.error);
-        return
-      }
 
-      router.push('/dashboard');
-    } catch (error) {
-        toast.error(error.message)
-        throw error
+        const admin = await auth.login({
+
+            email: form.email.trim(),
+
+            password: form.password
+
+        });
+
+
+        form.password = "";
+
+        toast.success(`Welcome back, ${admin.name}`);
+
+    } catch (error: unknown) {
+
+        toast.error(
+            error instanceof Error
+                ? error.message
+                : "Unable to log in."
+        );
+
     }
-  }
+
+}
+
 </script>

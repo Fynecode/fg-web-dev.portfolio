@@ -1,74 +1,173 @@
-<script setup>
-import { ref, reactive } from 'vue'
-import { useAdminStore } from '@/stores/user'
-import errorMessage from '../error-message.vue'
-import { Eye, EyeOff } from 'lucide-vue-next'
-import { useToast } from 'vue-toastification'
 
-const adminStore = useAdminStore()
-const errorMsg = ref()
-const toast = useToast()
-const emits = defineEmits(['success'])
+<script setup lang="ts">
 
-const form = reactive({
-  currentPassword: '',
-  newPassword: '',
-  confirmPassword: ''
-})
+import { ref, reactive } from "vue";
 
-// Toggles for visibility
-const showCurrent = ref(false)
-const showNew = ref(false)
-const showConfirm = ref(false)
+import { Eye, EyeOff } from "lucide-vue-next";
 
-// Regex for validation
-const passwordRegex = /^(?=.*[0-9])(?=.*[^A-Za-z0-9]).{12,}$/
+import { useToast } from "vue-toastification";
 
-const validateForm = () => {
-    errorMsg.value = ''
-  if (!form.currentPassword || !form.newPassword || !form.confirmPassword) {
-    errorMsg.value = 'Please fill all fields'
-    return false
-  }
+import { useAdminStore } from
+    "@/features/admin/admin.store";
 
-  if (!passwordRegex.test(form.newPassword)) {
-    errorMsg.value = 'Password must be at least 12 characters long, contain one number and one symbol'
-    return false
-  }
+import type { ChangePasswordInput } from
+    "@/features/admin/admin.types";
 
-  if (form.newPassword !== form.confirmPassword) {
-    errorMsg.value = 'Passwords do not match'
-    return false
-  }
+import ErrorMessage from "../error-message.vue";
 
-  errorMsg.value = ''
-  return true
+
+const adminStore = useAdminStore();
+
+const toast = useToast();
+
+const errorMsg = ref("");
+
+
+const emit = defineEmits<{
+    success: [];
+}>();
+
+
+const form = reactive<
+    ChangePasswordInput & {
+        confirmPassword: string;
+    }
+>({
+
+    currentPassword: "",
+
+    newPassword: "",
+
+    confirmPassword: ""
+
+});
+
+
+const showCurrent = ref(false);
+
+const showNew = ref(false);
+
+const showConfirm = ref(false);
+
+
+function validateForm(): boolean {
+
+    errorMsg.value = "";
+
+
+    if (
+        !form.currentPassword ||
+        !form.newPassword ||
+        !form.confirmPassword
+    ) {
+
+        errorMsg.value = "Please fill all fields.";
+
+        return false;
+
+    }
+
+
+    if (Array.from(form.newPassword).length < 8) {
+
+        errorMsg.value =
+            "Password must contain at least 8 characters.";
+
+        return false;
+
+    }
+
+
+    const passwordBytes = new TextEncoder().encode(
+        form.newPassword
+    ).byteLength;
+
+
+    if (passwordBytes > 72) {
+
+        errorMsg.value =
+            "Password must not exceed 72 UTF-8 bytes.";
+
+        return false;
+
+    }
+
+
+    if (form.newPassword !== form.confirmPassword) {
+
+        errorMsg.value = "Passwords do not match.";
+
+        return false;
+
+    }
+
+
+    return true;
+
 }
 
-async function handleUpdatePassword() {
-  if (!validateForm()) return
 
-  try {
-    await adminStore.changePassword(form)
-    toast.success('Password updated')
-    form.currentPassword = ''
-    form.newPassword = ''
-    form.confirmPassword = ''
-    errorMsg.value = ''
-    showCurrent.value = false
-    showNew.value = false
-    showConfirm.value = false
-    emits('success')
-  } catch (err) {
-    errorMsg.value = adminStore.error?.message || err?.message || 'Update failed'
-  }
+async function handleUpdatePassword(): Promise<void> {
+
+    if (adminStore.isUpdating || !validateForm()) {
+        return;
+    }
+
+
+    try {
+
+        const result = await adminStore.changePassword({
+
+            currentPassword: form.currentPassword,
+
+            newPassword: form.newPassword
+
+        });
+
+
+        form.currentPassword = "";
+
+        form.newPassword = "";
+
+        form.confirmPassword = "";
+
+
+        toast.success(
+            result.requiresLogin
+                ? `${result.message} Please log in again.`
+                : result.message
+        );
+
+        emit("success");
+
+    } catch (error: unknown) {
+
+        errorMsg.value =
+            error instanceof Error
+                ? error.message
+                : "Unable to change password.";
+
+    }
+
 }
+
 </script>
 
 <template>
   <div class="form-section">
-    <h2 v-if="!errorMsg">Change Password</h2>
-    <errorMessage v-else :msg="errorMsg" />
+    <h2>Change Password</h2>
+    <ErrorMessage
+      v-if="errorMsg"
+      :msg="errorMsg"
+    />
+
+    <p class="text-sm text-white/60 text-center">
+
+        Changing your password will require you
+        to log in again.
+
+    </p>
+
     <form @submit.prevent="handleUpdatePassword">
       <!-- Current Password -->
       <div class="input-wrapper">
@@ -76,6 +175,9 @@ async function handleUpdatePassword() {
           :type="showCurrent ? 'text' : 'password'"
           placeholder="Current Password"
           v-model="form.currentPassword"
+          autocomplete="current-password"
+          :disabled="adminStore.isUpdating"
+          required
         />
         <button type="button" class="toggle-btn" @click="showCurrent = !showCurrent">
           <component :is="showCurrent ? EyeOff : Eye" />
@@ -88,6 +190,9 @@ async function handleUpdatePassword() {
           :type="showNew ? 'text' : 'password'"
           placeholder="New Password"
           v-model="form.newPassword"
+          autocomplete="new-password"
+          :disabled="adminStore.isUpdating"
+          required
         />
         <button type="button" class="toggle-btn" @click="showNew = !showNew">
           <component :is="showNew ? EyeOff : Eye" />
@@ -100,90 +205,24 @@ async function handleUpdatePassword() {
           :type="showConfirm ? 'text' : 'password'"
           placeholder="Confirm Password"
           v-model="form.confirmPassword"
+          autocomplete="new-password"
+          :disabled="adminStore.isUpdating"
+          required
         />
         <button type="button" class="toggle-btn" @click="showConfirm = !showConfirm">
           <component :is="showConfirm ? EyeOff : Eye" />
         </button>
       </div>
 
-      <button type="submit">Save</button>
+      <button type="submit" :disabled="adminStore.isUpdating">
+        {{
+          adminStore.isUpdating
+            ? "Saving..."
+            : "Save"
+        }}
+      </button>
     </form>
   </div>
 </template>
 
-<style scoped>
-    .form-section{
-        margin-top: 10%;
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        height: calc(100% - 24%);
-    }
-
-    h2{
-        font-family: var(--header-font);
-        text-align: center;
-    }
-
-    form{
-        display: flex;
-        flex-direction: column;
-        gap: 2rem;
-        width: 60%;
-        justify-content: center;
-        align-items: center;
-        margin-top: 2rem;
-    }
-
-    .form-section button[type="submit"]{
-        padding: 5px 15px;
-        width: 70%;
-        background-color: var(--secondary);
-        border: 0;
-        color: white;
-        border-radius: 5px;
-    }
-
-    .input-wrapper {
-        position: relative;
-        width: 70%;
-    }
-
-    button:focus {
-        outline: none;
-        box-shadow: none;
-    }
-
-    .input-wrapper input {
-        padding: 10px 15px;
-        background-color: transparent;
-        border: 1px solid var(--secondary);
-        border-radius: 5px;
-        width: 100%;
-        color: white;
-        outline: 0;
-    }
-
-    .toggle-btn {
-        position: absolute;
-        width: 10vw;
-        right: 10px;
-        left: 80%;
-        top: 50%;
-        transform: translateY(-50%);
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        color: white;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .toggle-btn svg {
-        width: 18px;
-        height: auto;
-    }
-</style>
+<style scoped src="@/assets/admin-form.css"></style>

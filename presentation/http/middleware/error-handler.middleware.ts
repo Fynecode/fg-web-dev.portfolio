@@ -26,6 +26,12 @@ export const errorHandler: ErrorRequestHandler = (
                     ? error.name
                     : "UnknownError"
         });
+
+        if (process.env.NODE_ENV !== "production") {
+
+            console.error(error);
+
+        }
     }
 
     res.status(httpError.statusCode).json({

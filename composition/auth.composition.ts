@@ -40,6 +40,15 @@ import { AuthenticateUseCase } from
 import { createAuthenticateMiddleware } from
     "../presentation/http/middleware/authenticate.middleware.js";
 
+import { RefreshSessionUseCase } from
+    "../application/auth/use-cases/refresh-session.use-case.js";
+
+import { LogoutUseCase } from
+    "../application/auth/use-cases/logout.use-case.js";
+
+import { SessionController } from
+    "../presentation/http/controllers/auth/session.controller.js";
+
 // Application workflows
 import { LoginWorkflow } from
     "../application/auth/workflows/login.workflow.js";
@@ -111,6 +120,20 @@ export function createAuthComposition(
         sessionRepository
     );
 
+
+    const refreshSessionUseCase = new RefreshSessionUseCase(
+        sessionRepository,
+        tokenService,
+        refreshTokenService
+    );
+
+
+    const logoutUseCase = new LogoutUseCase(
+        sessionRepository,
+        refreshTokenService
+    );
+
+
     // 4. Workflows
     const loginWorkflow = new LoginWorkflow(
         loginUseCase,
@@ -135,8 +158,15 @@ export function createAuthComposition(
         authenticateUseCase
     );
 
+    const sessionController = new SessionController(
+        refreshSessionUseCase,
+        logoutUseCase,
+        cookieConfig
+    );
+
     return {
         loginController,
+        sessionController,
         authenticate
     };
 }

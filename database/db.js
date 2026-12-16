@@ -1,11 +1,18 @@
-import mongoose from 'mongoose'
-import { DB_URI } from '../config/config.js';
+import mongoose from "mongoose";
 
-export default async function db(){
-    try{
-        await mongoose.connect(DB_URI);
-        console.log('MongoDB connected successfuly');
-    } catch(error){
-        console.log('Connection unsuccessful:', error);
+import { DB_URI } from "../config/config.js";
+
+
+export default async function db() {
+
+    if (!DB_URI?.trim()) {
+        throw new Error("DB_URI is required.");
     }
+
+    await mongoose.connect(DB_URI, {
+        serverSelectionTimeoutMS: 10000
+    });
+
+    console.log("MongoDB connected successfully.");
+
 }

@@ -124,20 +124,30 @@ export class UpdateFeaturedProjectMediaUseCase {
         input: UpdateFeaturedProjectMediaInput,
         currentMedia: MediaSnapshot
     ): void {
+
         if (input.video && !input.thumbnail) {
-            throw new Error(
+
+            throw new InvalidMediaUpdateError(
                 "A thumbnail is required when uploading a new video."
             );
+
         }
+
 
         if (
             input.thumbnail &&
-            (!currentMedia.video || input.video === null)
+            (
+                input.video === null ||
+                (!input.video && !currentMedia.video)
+            )
         ) {
-            throw new Error(
+
+            throw new InvalidMediaUpdateError(
                 "A thumbnail can only be updated when a video exists or is being uploaded."
             );
+
         }
+
     }
 
     private async buildMedia(

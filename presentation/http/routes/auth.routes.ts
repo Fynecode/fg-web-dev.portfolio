@@ -10,7 +10,10 @@ import { validateRequest } from
 import { loginSchema } from
     "../validators/auth/login.validator.js";
 
-const { loginController } = authComposition;
+const {
+    loginController,
+    sessionController
+} = authComposition;
 
 const authRouter = Router();
 
@@ -41,6 +44,16 @@ authRouter.post(
     loginLimiter,
     validateRequest(loginSchema),
     loginController.handle
+);
+
+authRouter.post(
+    "/refresh",
+    sessionController.refresh
+);
+
+authRouter.post(
+    "/logout",
+    sessionController.logout
 );
 
 

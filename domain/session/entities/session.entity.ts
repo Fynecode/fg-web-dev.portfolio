@@ -43,16 +43,23 @@ export class Session {
         return this.props.expiresAt.getTime() <= now.getTime();
     }
 
-
     isRevoked(): boolean {
         return this.props.revokedAt !== null;
     }
-
 
     isActive(now: Date): boolean {
         return !this.isExpired(now) && !this.isRevoked();
     }
 
+    findRefreshToken(
+        hash: string
+    ): RefreshTokenRecord | null {
+
+        return this.props.tokens.find(
+            token => token.hash === hash
+        ) ?? null;
+
+    }
 
     canRotateRefreshToken(now: Date): boolean {
         return (
@@ -62,6 +69,20 @@ export class Session {
         );
     }
 
+    shouldRotateRefreshToken(
+        token: RefreshTokenRecord,
+        now: Date
+    ): boolean {
+
+        return (
+            this.canRotateRefreshToken(now) &&
+            token.usedAt === null &&
+            token.rotateAt.getTime() <= now.getTime() &&
+            token.expiresAt.getTime() > now.getTime()
+        );
+
+    }
+    
     get createdAt(): Date {
         return this.props.createdAt;
     }

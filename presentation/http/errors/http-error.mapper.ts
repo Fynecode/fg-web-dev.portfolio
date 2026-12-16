@@ -24,6 +24,10 @@ import { InvalidAdminError } from "../../../domain/admin/errors/invalid-admin.er
 
 import { InvalidPasswordError } from "../../../application/auth/errors/invalid-password.error.js";
 
+import { EmailSendFailedError } from "../../../application/email/errors/email-send-failed.error.js";
+
+import { InvalidMediaUpdateError } from "../../../application/featured/errors/invalid-media-update.error.js";
+
 export interface HttpError {
     statusCode: number;
     code: string;
@@ -36,6 +40,14 @@ export function mapHttpError(error: unknown): HttpError {
             statusCode: 404,
             code: "FEATURED_PROJECT_NOT_FOUND",
             message: (error as Error).message
+        };
+    }
+
+    if (error instanceof EmailSendFailedError) {
+        return {
+            statusCode: 500,
+            code: "EMAIL_SEND_FAILED",
+            message: error.message
         };
     }
 
@@ -53,6 +65,20 @@ export function mapHttpError(error: unknown): HttpError {
             code: "INVALID_CREDENTIALS",
             message: "Invalid email or password."
         };
+    }
+
+    if (error instanceof InvalidMediaUpdateError) {
+
+        return {
+
+            statusCode: 400,
+
+            code: "INVALID_MEDIA_UPDATE",
+
+            message: error.message
+
+        };
+
     }
 
     if (error instanceof InvalidEmailError) {

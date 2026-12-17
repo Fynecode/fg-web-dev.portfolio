@@ -1,5 +1,5 @@
 <template>
-  <admin-nav />
+
   <main class="w-full min-h-screen text-white px-6 py-12 pt-20 flex justify-center">
     <section class="w-full max-w-3xl bg-white/5 border border-white/10 rounded-xl p-6 md:p-10">
       <header class="mb-8 flex items-start justify-between gap-6">
@@ -92,8 +92,6 @@ import {
     UserPen,
     Lock
 } from "lucide-vue-next";
-
-import AdminNav from "@/components/admin-nav.vue";
 
 import EditAdminProfile from
     "@/components/admin-comps/edit-admin-profile.vue";

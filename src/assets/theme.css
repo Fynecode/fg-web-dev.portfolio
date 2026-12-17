@@ -1,0 +1,76 @@
+@theme {
+
+    /* Typography */
+
+    --font-sans: "Inter", sans-serif;
+    --font-display: "Bahnschrift", "Inter", sans-serif;
+
+
+    /* Surfaces */
+
+    --color-canvas: #fafafc;
+    --color-surface: #ffffff;
+    --color-panel: #f2f3f9;
+    --color-line: #e6e8f2;
+
+
+    /* Text */
+
+    --color-ink: #101f3d;
+    --color-muted: #4a5573;
+
+
+    /* Brand */
+
+    --color-brand-blue: #3c64f4;
+    --color-brand-purple: #8a3fe0;
+    --color-brand-pink: #e31c79;
+    --color-brand-soft: #f0ebfc;
+
+
+    /* Semantic colours */
+
+    --color-success: #16835c;
+    --color-success-soft: #e7f5ee;
+
+    --color-warning: #a16207;
+    --color-warning-soft: #fef3c7;
+
+    --color-danger: #dc2626;
+    --color-danger-soft: #fef2f2;
+
+
+    /* Border radius */
+
+    --radius-control: 0.75rem;
+    --radius-card: 1rem;
+    --radius-dialog: 1.5rem;
+
+
+    /* Shadows */
+
+    --shadow-card:
+        0 4px 16px -8px rgba(16, 31, 61, 0.12);
+
+    --shadow-elevated:
+        0 24px 60px -24px rgba(16, 31, 61, 0.22);
+
+}
+
+
+:root {
+
+    --brand-gradient: linear-gradient(
+        135deg,
+        var(--color-brand-blue) 0%,
+        var(--color-brand-purple) 55%,
+        var(--color-brand-pink) 100%
+    );
+
+    --sidebar-width: 256px;
+
+    --header-height: 72px;
+
+    --content-max-width: 1440px;
+
+}

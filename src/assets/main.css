@@ -1,5 +1,8 @@
-@import url('./variables.css');
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+@import "./variables.css";
 @import "tailwindcss";
+@import "./theme.css";
 
 @theme{
   --color-primary: #010214;
@@ -423,4 +426,99 @@ input:-webkit-autofill {
   display: flex;
   justify-content: center;
   align-items: center;
+}
+
+/* New admin design system */
+
+@layer base {
+
+    html {
+
+        font-family: var(--font-sans);
+
+        -webkit-font-smoothing: antialiased;
+
+        -moz-osx-font-smoothing: grayscale;
+
+    }
+
+    button:not(:disabled) {
+
+        cursor: pointer;
+
+    }
+
+    button:disabled {
+
+        cursor: not-allowed;
+
+    }
+
+}
+
+@layer components {
+
+    .admin-shell {
+
+        min-height: 100dvh;
+
+        background-color: var(--color-canvas);
+
+        color: var(--color-ink);
+
+        color-scheme: light;
+
+        font-size: 0.875rem;
+
+        line-height: 1.5;
+
+    }
+
+    .admin-shell :focus-visible {
+
+        outline: 2px solid var(--color-brand-purple);
+
+        outline-offset: 3px;
+
+    }
+
+    .admin-shell ::selection {
+
+        background-color: var(--color-brand-soft);
+
+        color: var(--color-ink);
+
+    }
+
+    .admin-shell input:-webkit-autofill {
+
+        -webkit-box-shadow:
+            0 0 0 1000px var(--color-surface)
+            inset !important;
+
+        -webkit-text-fill-color:
+            var(--color-ink) !important;
+
+        transition: none;
+
+    }
+
+}
+
+@utility bg-brand-gradient {
+
+    background-image: var(--brand-gradient);
+
+}
+
+@utility text-brand-gradient {
+
+    background-image: var(--brand-gradient);
+
+    background-clip: text;
+
+    -webkit-background-clip: text;
+
+    color: transparent;
+
 }

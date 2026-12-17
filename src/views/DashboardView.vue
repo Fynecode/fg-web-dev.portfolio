@@ -12,8 +12,6 @@ import {
     RefreshCw
 } from "lucide-vue-next";
 
-import AdminNav from "@/components/admin-nav.vue";
-
 import CreateProject from
     "@/components/projects-comps/create-project.vue";
 
@@ -171,9 +169,6 @@ onMounted(() => {
 
 
 <template>
-
-    <AdminNav />
-
 
     <main
         class="dashboard-view w-full min-h-screen flex flex-col items-center max-sm:px-4 p-12 pt-20 text-white gap-10"

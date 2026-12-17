@@ -15,6 +15,10 @@ import { useAuthStore } from
     "@/features/auth/auth.store";
 
 
+import BaseButton from "@/components/ui/BaseButton.vue";
+
+import LoadingState from "@/components/ui/LoadingState.vue";
+
 const authStore = useAuthStore();
 
 const router = useRouter();
@@ -98,49 +102,57 @@ async function retryInitialization(): Promise<void> {
             authStore.status === 'uninitialized' ||
             authStore.status === 'initializing'
         "
-        class="min-h-screen flex flex-col items-center justify-center gap-4 text-white"
+        class="
+            admin-shell flex min-h-dvh
+            items-center justify-center
+        "
     >
 
-        <Loader2 class="w-8 h-8 animate-spin" />
-
-        <p>Initializing application...</p>
+        <LoadingState
+            message="Initializing your workspace..."
+        />
 
     </main>
-
 
     <!-- Backend unavailable -->
 
     <main
         v-else-if="authStore.status === 'unavailable'"
-        class="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-white"
+        class="
+            admin-shell flex min-h-dvh
+            items-center justify-center px-6
+        "
     >
 
-        <h1 class="text-2xl font-semibold">
-
-            Unable to connect
-
-        </h1>
-
-        <p class="text-white/60 text-center">
-
-            We couldn't verify your session.
-            Please check your connection and try again.
-
-        </p>
-
-        <button
-            type="button"
-            :disabled="retrying"
-            class="bg-white text-black rounded px-6 py-2 cursor-pointer disabled:opacity-50"
-            @click="retryInitialization"
+        <section
+            class="
+                w-full max-w-md rounded-card
+                border border-line bg-surface
+                p-8 text-center shadow-card
+            "
         >
 
-            Try again
+            <h1 class="text-2xl font-bold text-ink">
+                Unable to connect
+            </h1>
 
-        </button>
+            <p class="mt-3 text-sm leading-6 text-muted">
+                We couldn't verify your session.
+                Please check your connection and try again.
+            </p>
+
+            <BaseButton
+                class="mt-6"
+                :loading="retrying"
+                loading-text="Connecting..."
+                @click="retryInitialization"
+            >
+                Try again
+            </BaseButton>
+
+        </section>
 
     </main>
-
 
     <!-- Application content -->
 

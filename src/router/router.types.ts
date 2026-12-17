@@ -8,6 +8,8 @@ declare module "vue-router" {
 
         guestOnly?: boolean;
 
+        title?: string;
+
     }
 
 }

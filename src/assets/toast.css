@@ -1,64 +1,143 @@
-@import url('./variables.css');
+/* Base notification */
 
 .Vue-Toastification__toast {
-  background: var(--off-color) !important;
-  color: #f5f5f5 !important;
-  border-radius: 14px !important;
-  border: 1px solid rgba(255, 255, 255, 0.05) !important;
-  box-shadow: 0 0 20px rgba(0, 255, 255, 0.15),
-              0 0 50px rgba(255, 0, 255, 0.05);
-  backdrop-filter: blur(6px);
-  font-family: var(--paragraph-font);
-  letter-spacing: 0.3px;
-  padding: 0.9rem 1.2rem !important;
-  transition: all 0.3s ease;
+
+    --toast-accent: var(--color-brand-purple);
+
+    background: var(--color-surface);
+    color: var(--color-ink);
+
+    border: 1px solid var(--color-line);
+    border-left: 4px solid var(--toast-accent);
+    border-radius: var(--radius-control);
+
+    box-shadow: var(--shadow-elevated);
+
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+
+    padding: 16px 18px;
+    min-height: 64px;
+
 }
 
-/* === Toast Types === */
+
+/* Notification variants */
+
 .Vue-Toastification__toast--success {
-  border-left: 4px solid #0584d8 !important;
-  text-shadow: 0 0 6px #0584d883;
-  box-shadow: 0 0 25px #0584d82f;
+
+    --toast-accent: var(--color-success);
+
 }
+
 
 .Vue-Toastification__toast--error {
-  border-left: 4px solid #ff0000 !important;
-  text-shadow: 0 0 6px rgba(255, 0, 0, 0.5);
-  box-shadow: 0 0 25px rgba(255, 0, 0, 0.25);
+
+    --toast-accent: var(--color-danger);
+
 }
 
-.Vue-Toastification__toast--info {
-  border-left: 4px solid #00bcd4 !important;
-  text-shadow: 0 0 6px rgba(0, 188, 212, 0.5);
-  box-shadow: 0 0 25px rgba(0, 188, 212, 0.25);
-}
 
 .Vue-Toastification__toast--warning {
-  border-left: 4px solid #ff9800 !important;
-  text-shadow: 0 0 6px rgba(255, 152, 0, 0.5);
-  box-shadow: 0 0 25px rgba(255, 152, 0, 0.25);
+
+    --toast-accent: var(--color-warning);
+
 }
 
-/* === Progress Bar === */
+
+.Vue-Toastification__toast--info {
+
+    --toast-accent: var(--color-brand-purple);
+
+}
+
+
+/* Notification content */
+
+.Vue-Toastification__toast-body {
+
+    font-size: 0.875rem;
+    font-weight: 500;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+/* Status icon */
+
+.Vue-Toastification__icon {
+
+    color: var(--toast-accent);
+
+    width: 21px;
+
+}
+
+
+/* Progress indicator */
+
 .Vue-Toastification__progress-bar {
-  background: linear-gradient(90deg, #0584d8, #020320) !important;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
+
+    background: var(--toast-accent);
+
+    height: 3px;
+    opacity: 0.85;
+
 }
 
-/* === Close Button === */
+
+/* Close button */
+
 .Vue-Toastification__close-button {
-  color: #ccc !important;
-  transition: color 0.3s ease;
+
+    color: var(--color-muted);
+
+    opacity: 0.65;
+
+    transition: color 150ms ease,
+                opacity 150ms ease;
+
 }
+
 
 .Vue-Toastification__close-button:hover {
-  color: #0584d8 !important;
+
+    color: var(--color-ink);
+
+    opacity: 1;
+
 }
 
-/* === Hover Effect === */
-.Vue-Toastification__toast:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 30px rgba(0, 255, 255, 0.3),
-              0 0 60px rgba(255, 0, 255, 0.15);
+
+.Vue-Toastification__close-button:focus-visible {
+
+    outline: 2px solid var(--color-brand-purple);
+    outline-offset: 2px;
+
+}
+
+
+/* Mobile notifications */
+
+@media (max-width: 600px) {
+
+    .Vue-Toastification__container {
+
+        width: 100%;
+        padding: 12px;
+
+    }
+
+
+    .Vue-Toastification__toast {
+
+        width: 100%;
+        margin-bottom: 10px;
+
+        border-radius: var(--radius-control);
+
+    }
+
 }

@@ -282,4 +282,16 @@ dialog :focus-visible {
 
 }
 
+dialog :deep(input:-webkit-autofill) {
+
+    -webkit-box-shadow:
+        0 0 0 1000px var(--color-surface) inset !important;
+
+    -webkit-text-fill-color:
+        var(--color-ink) !important;
+
+    transition: none;
+
+}
+
 </style>

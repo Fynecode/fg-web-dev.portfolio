@@ -1,13 +1,24 @@
 <script setup lang="ts">
 
-import { ref, watch } from "vue";
+import { ref, watch, computed } from "vue";
 
 import { useRoute, useRouter } from "vue-router";
 
 import {
     ArrowLeft,
-    Loader2
+    AlertCircle
 } from "lucide-vue-next";
+
+
+// UI components
+
+import BaseButton from "@/components/ui/BaseButton.vue";
+import BaseCard from "@/components/ui/BaseCard.vue";
+import StatusBadge from "@/components/ui/StatusBadge.vue";
+import LoadingState from "@/components/ui/LoadingState.vue";
+
+
+// Project components
 
 import ProjectDetails from
     "@/components/projects-comps/project-details.vue";
@@ -17,6 +28,9 @@ import ProjectMedia from
 
 import ProjectActions from
     "@/components/projects-comps/project-actions.vue";
+
+
+// Store
 
 import { useFeaturedProjectsStore } from
     "@/features/featured/featured.store";
@@ -30,6 +44,23 @@ const featuredStore = useFeaturedProjectsStore();
 
 
 const errorMsg = ref("");
+
+
+// Current project
+
+const project = computed(() => {
+
+    const selected = featuredStore.selectedProject;
+
+    if (!selected || selected.id !== route.params.id) {
+
+        return null;
+
+    }
+
+    return selected;
+
+});
 
 
 // Retrieve project
@@ -71,22 +102,55 @@ async function loadProject(): Promise<void> {
 async function goToDashboard(): Promise<void> {
 
     await router.push({
+
         name: "dashboard"
+
     });
 
 }
 
 
-// Retrieve whenever the route ID changes
+// Formatting
+
+function formatDate(value: string): string {
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+
+        return "—";
+
+    }
+
+    return new Intl.DateTimeFormat("en-GB", {
+
+        day: "numeric",
+
+        month: "short",
+
+        year: "numeric"
+
+    }).format(date);
+
+}
+
+
+// Retrieve whenever route changes
 
 watch(
+
     () => route.params.id,
+
     () => {
+
         void loadProject();
+
     },
+
     {
         immediate: true
     }
+
 );
 
 </script>
@@ -94,93 +158,251 @@ watch(
 
 <template>
 
-    <main class="min-h-screen w-full text-white p-4 pt-20 lg:p-10">
+    <main class="flex min-w-0 flex-col gap-6">
 
-        <div class="mx-auto w-full max-w-5xl flex flex-col gap-8">
+        <!-- Navigation -->
 
-            <!-- Navigation -->
+        <div>
 
-            <header class="flex items-center justify-between">
+            <BaseButton
+                variant="ghost"
+                size="sm"
+                @click="goToDashboard"
+            >
 
-                <button
-                    type="button"
-                    class="px-4 py-2 rounded-md bg-white/10 hover:bg-white/20 transition flex items-center gap-2 cursor-pointer"
-                    @click="goToDashboard"
+                <template #icon>
+
+                    <ArrowLeft :size="17" />
+
+                </template>
+
+                Back to dashboard
+
+            </BaseButton>
+
+        </div>
+
+
+        <!-- Loading -->
+
+        <BaseCard v-if="featuredStore.isLoading">
+
+            <LoadingState message="Loading project..." />
+
+        </BaseCard>
+
+
+        <!-- Error -->
+
+        <BaseCard v-else-if="errorMsg || !project">
+
+            <div
+                role="alert"
+                class="
+                    flex flex-col items-center
+                    gap-4 px-4 py-12 text-center
+                "
+            >
+
+                <div
+                    class="
+                        flex size-12 items-center
+                        justify-center rounded-card
+                        bg-danger-soft text-danger
+                    "
                 >
 
-                    <ArrowLeft class="size-4" />
+                    <AlertCircle :size="24" />
 
-                    Dashboard
-
-                </button>
-
-            </header>
+                </div>
 
 
-            <!-- Loading -->
+                <h2 class="text-lg font-semibold text-ink">
 
-            <div
-                v-if="featuredStore.isLoading"
-                class="flex flex-col items-center justify-center gap-4 py-20 text-white/60"
-            >
+                    Unable to load project
 
-                <Loader2 class="size-8 animate-spin" />
-
-                <p>Loading project...</p>
-
-            </div>
+                </h2>
 
 
-            <!-- Error -->
+                <p class="text-sm text-muted">
 
-            <div
-                v-else-if="errorMsg"
-                class="flex flex-col items-center gap-4 py-20"
-            >
-
-                <p class="text-red-400 text-center">
-
-                    {{ errorMsg }}
+                    {{ errorMsg || "Project not found." }}
 
                 </p>
 
-                <button
-                    type="button"
-                    class="px-4 py-2 rounded-md bg-white/10 hover:bg-white/20 cursor-pointer"
+
+                <BaseButton
+                    variant="secondary"
                     @click="loadProject"
                 >
 
                     Try again
 
-                </button>
+                </BaseButton>
 
             </div>
 
-
-            <!-- Project -->
-
-            <template v-else-if="featuredStore.selectedProject">
-
-                <ProjectDetails
-                    :key="featuredStore.selectedProject.id"
-                    :project="featuredStore.selectedProject"
-                />
+        </BaseCard>
 
 
-                <ProjectMedia
-                    :key="featuredStore.selectedProject.id"
-                    :project="featuredStore.selectedProject"
-                />
+        <!-- Project workspace -->
+
+        <template v-else>
+
+            <!-- Page heading -->
+
+            <header
+                class="
+                    flex flex-col gap-4
+                    sm:flex-row sm:items-start
+                    sm:justify-between
+                "
+            >
+
+                <div class="min-w-0">
+
+                    <h1
+                        class="
+                            break-words font-display
+                            text-2xl font-bold tracking-tight
+                            text-ink sm:text-3xl
+                        "
+                    >
+
+                        {{ project.title }}
+
+                    </h1>
 
 
-                <ProjectActions
-                    :project="featuredStore.selectedProject"
-                    @deleted="goToDashboard"
-                />
+                    <p class="mt-2 text-sm leading-6 text-muted">
 
-            </template>
+                        Manage project information,
+                        media and visibility.
 
-        </div>
+                    </p>
+
+                </div>
+
+
+                <div class="shrink-0">
+
+                    <StatusBadge :status="project.status" />
+
+                </div>
+
+            </header>
+
+
+            <!-- Workspace columns -->
+
+            <div
+                class="
+                    grid min-w-0 grid-cols-1
+                    items-start gap-6
+                    xl:grid-cols-[minmax(0,1fr)_300px]
+                "
+            >
+
+                <!-- Main content -->
+
+                <div class="flex min-w-0 flex-col gap-6">
+
+                    <ProjectDetails
+                        :key="`details-${project.id}`"
+                        :project="project"
+                    />
+
+
+                    <ProjectMedia
+                        :key="`media-${project.id}`"
+                        :project="project"
+                    />
+
+                </div>
+
+
+                <!-- Management sidebar -->
+
+                <aside
+                    class="flex min-w-0 flex-col gap-6"
+                    aria-label="Project management"
+                >
+
+                    <BaseCard>
+
+                        <h2 class="text-base font-semibold text-ink">
+
+                            Project activity
+
+                        </h2>
+
+
+                        <dl class="mt-5 flex flex-col gap-4">
+
+                            <div
+                                class="
+                                    flex flex-wrap
+                                    justify-between gap-2
+                                "
+                            >
+
+                                <dt class="text-sm text-muted">
+
+                                    Created
+
+                                </dt>
+
+
+                                <dd class="text-sm font-medium text-ink">
+
+                                    {{ formatDate(project.createdAt) }}
+
+                                </dd>
+
+                            </div>
+
+
+                            <div class="border-t border-line" />
+
+
+                            <div
+                                class="
+                                    flex flex-wrap
+                                    justify-between gap-2
+                                "
+                            >
+
+                                <dt class="text-sm text-muted">
+
+                                    Last updated
+
+                                </dt>
+
+
+                                <dd class="text-sm font-medium text-ink">
+
+                                    {{ formatDate(project.updatedAt) }}
+
+                                </dd>
+
+                            </div>
+
+                        </dl>
+
+                    </BaseCard>
+
+
+                    <ProjectActions
+                        :key="`actions-${project.id}`"
+                        :project="project"
+                        @deleted="goToDashboard"
+                    />
+
+                </aside>
+
+            </div>
+
+        </template>
 
     </main>
 

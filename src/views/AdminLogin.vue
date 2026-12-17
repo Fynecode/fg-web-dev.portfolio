@@ -1,47 +1,23 @@
-<template>
-  <main class="admin-login" aria-label="Admin Login Page">
-    <form @submit.prevent="handleSubmit" class="form-container" aria-label="Admin Login Form">
-      <div class="form-header">
-        <h2 class="text-white text-4xl">Login</h2>
-      </div>
-      <div>
-        <div class="floating-label">
-          <input ref="emailInput" v-model="form.email" type="email" id="email" name="email" placeholder="" autocomplete="username" aria-label="Email address" required/>
-          <label for="email">Email</label>
-        </div>
-        <div class="floating-label">
-          <input ref="passwordInput" v-model="form.password" :type="passType" id="password" name="password" placeholder="" autocomplete="current-password" aria-label="Password" required/>
-          <label for="password">Password</label>
-          <component :is="passType === 'password'? Eye : EyeOff" class="icon" @click="togglePassType" />
-        </div>
-        <button type="submit" :disabled="auth.isLoggingIn" class="bg-white p-2 w-[60%] cursor-pointer hover:bg-white/90 transition-all rounded flex flex-row gap-2 justify-center items-center" aria-label="Submit login form"><loader2 :class="auth.isLoggingIn? 'animate-spin':'hidden'"/> {{ auth.isLoggingIn ? "Logging in..." : "Login" }} </button>
-        <RouterLink to="/forgot-password" class="text-sm text-white/70 hover:text-white underline underline-offset-4">
-          Forgot password?
-        </RouterLink>
-      </div>
-    </form>
-  </main>
-
-</template>
-
-
 <script setup lang="ts">
 
-import { ref, reactive } from "vue";
+import { reactive, ref } from "vue";
 
 import {
-    Eye,
-    EyeOff,
-    Loader2
+    Mail,
+    LockKeyhole,
+    ArrowRight,
+    AlertCircle
 } from "lucide-vue-next";
 
 import { useToast } from "vue-toastification";
 
-import { useAuthStore } from
-    "@/features/auth/auth.store";
+import BaseCard from "@/components/ui/BaseCard.vue";
+import BaseInput from "@/components/ui/BaseInput.vue";
+import BaseButton from "@/components/ui/BaseButton.vue";
 
-import type { LoginInput } from
-    "@/features/auth/auth.types";
+import { useAuthStore } from "@/features/auth/auth.store";
+
+import type { LoginInput } from "@/features/auth/auth.types";
 
 
 const toast = useToast();
@@ -58,26 +34,21 @@ const form = reactive<LoginInput>({
 });
 
 
-const passType = ref<"password" | "text">(
-    "password"
-);
+const errorMessage = ref("");
 
 
-function togglePassType(): void {
-
-    passType.value =
-        passType.value === "password"
-            ? "text"
-            : "password";
-
-}
-
+// Authentication
 
 async function handleSubmit(): Promise<void> {
 
     if (auth.isLoggingIn) {
+
         return;
+
     }
+
+
+    errorMessage.value = "";
 
 
     try {
@@ -93,18 +64,184 @@ async function handleSubmit(): Promise<void> {
 
         form.password = "";
 
+
         toast.success(`Welcome back, ${admin.name}`);
 
     } catch (error: unknown) {
 
-        toast.error(
+        errorMessage.value =
             error instanceof Error
                 ? error.message
-                : "Unable to log in."
-        );
+                : "Unable to sign in. Please try again.";
 
     }
 
 }
 
 </script>
+
+
+<template>
+
+    <main
+        class="w-full"
+        aria-labelledby="login-title"
+    >
+
+        <BaseCard
+            padding="lg"
+            elevated
+        >
+
+            <!-- Form header -->
+
+            <header class="mb-8">
+
+                <div
+                    class="
+                        mb-6 flex size-12 items-center
+                        justify-center rounded-card
+                        bg-brand-soft text-brand-purple
+                    "
+                    aria-hidden="true"
+                >
+
+                    <LockKeyhole :size="23" />
+
+                </div>
+
+
+                <h1
+                    id="login-title"
+                    class="
+                        font-display text-3xl
+                        font-bold tracking-tight text-ink
+                    "
+                >
+
+                    Welcome back.
+
+                </h1>
+
+
+                <p class="mt-2 text-sm leading-6 text-muted">
+
+                    Sign in to your admin workspace.
+
+                </p>
+
+            </header>
+
+
+            <!-- Login form -->
+
+            <form
+                class="flex flex-col gap-5"
+                aria-label="Admin login"
+                @submit.prevent="handleSubmit"
+            >
+
+                <BaseInput
+                    v-model="form.email"
+                    id="login-email"
+                    name="email"
+                    label="Email address"
+                    type="email"
+                    autocomplete="username"
+                    placeholder="Enter your email address"
+                    :disabled="auth.isLoggingIn"
+                    required
+                >
+
+                    <template #icon>
+
+                        <Mail :size="17" />
+
+                    </template>
+
+                </BaseInput>
+
+
+                <BaseInput
+                    v-model="form.password"
+                    id="login-password"
+                    name="password"
+                    label="Password"
+                    type="password"
+                    autocomplete="current-password"
+                    placeholder="Enter your password"
+                    :disabled="auth.isLoggingIn"
+                    required
+                />
+
+
+                <!-- Authentication error -->
+
+                <div
+                    v-if="errorMessage"
+                    role="alert"
+                    class="
+                        flex items-start gap-3
+                        rounded-control border border-danger/15
+                        bg-danger-soft p-3.5 text-danger
+                    "
+                >
+
+                    <AlertCircle
+                        :size="18"
+                        class="mt-0.5 shrink-0"
+                        aria-hidden="true"
+                    />
+
+
+                    <p class="text-sm leading-5">
+
+                        {{ errorMessage }}
+
+                    </p>
+
+                </div>
+
+
+                <!-- Submit -->
+
+                <BaseButton
+                    type="submit"
+                    size="lg"
+                    block
+                    :loading="auth.isLoggingIn"
+                    loading-text="Signing in..."
+                    class="mt-2"
+                >
+
+                    Sign in
+
+                    <template #trailing-icon>
+
+                        <ArrowRight :size="17" />
+
+                    </template>
+
+                </BaseButton>
+
+            </form>
+
+        </BaseCard>
+
+
+        <!-- Access notice -->
+
+        <p
+            class="
+                mt-6 text-center text-xs
+                leading-5 text-muted
+            "
+        >
+
+            Restricted to authorized administrators.
+
+        </p>
+
+    </main>
+
+</template>

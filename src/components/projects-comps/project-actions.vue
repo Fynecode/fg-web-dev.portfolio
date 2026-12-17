@@ -1,19 +1,32 @@
-
 <script setup lang="ts">
 
-import { computed } from "vue";
+import { computed, ref } from "vue";
 
 import {
     Globe,
     EyeOff,
-    Trash2,
-    Loader2
+    Trash2
 } from "lucide-vue-next";
 
 import { useToast } from "vue-toastification";
 
+
+// UI components
+
+import BaseCard from "@/components/ui/BaseCard.vue";
+import BaseButton from "@/components/ui/BaseButton.vue";
+import StatusBadge from "@/components/ui/StatusBadge.vue";
+import ConfirmationDialog from
+    "@/components/ui/ConfirmationDialog.vue";
+
+
+// Store
+
 import { useFeaturedProjectsStore } from
     "@/features/featured/featured.store";
+
+
+// Types
 
 import type { FeaturedProject } from
     "@/features/featured/featured.types";
@@ -38,8 +51,34 @@ const featuredStore = useFeaturedProjectsStore();
 const toast = useToast();
 
 
+// Operation state
+
+const isChangingVisibility = ref(false);
+
+const isDeleting = ref(false);
+
+const deleteConfirmationOpen = ref(false);
+
+
+// Publication state
+
 const isPublished = computed(
+
     () => props.project.status === "published"
+
+);
+
+
+// Delete confirmation
+
+const deleteDescription = computed(() =>
+
+    `Permanently delete "${props.project.title}"? ` +
+
+    "This will also remove its associated media. " +
+
+    "This action cannot be undone."
+
 );
 
 
@@ -47,9 +86,10 @@ const isPublished = computed(
 
 async function togglePublication(): Promise<void> {
 
-    if (featuredStore.isUpdating) {
-        return;
-    }
+    if (featuredStore.isUpdating) return;
+
+
+    isChangingVisibility.value = true;
 
 
     try {
@@ -57,16 +97,22 @@ async function togglePublication(): Promise<void> {
         if (isPublished.value) {
 
             await featuredStore.unpublishFeaturedProject(
+
                 props.project.id
+
             );
+
 
             toast.success("Project unpublished.");
 
         } else {
 
             await featuredStore.publishFeaturedProject(
+
                 props.project.id
+
             );
+
 
             toast.success("Project published.");
 
@@ -75,57 +121,85 @@ async function togglePublication(): Promise<void> {
     } catch (error: unknown) {
 
         toast.error(
+
             error instanceof Error
+
                 ? error.message
+
                 : "Unable to change publication status."
+
         );
+
+    } finally {
+
+        isChangingVisibility.value = false;
 
     }
 
 }
 
 
-// Delete
+// Request deletion
+
+function requestDeletion(): void {
+
+    if (featuredStore.isUpdating) return;
+
+
+    deleteConfirmationOpen.value = true;
+
+}
+
+
+// Confirm deletion
 
 async function deleteProject(): Promise<void> {
 
-    if (featuredStore.isUpdating) {
+    if (
+        featuredStore.isUpdating ||
+        isDeleting.value
+    ) {
+
         return;
+
     }
 
 
-    const confirmed = window.confirm(
-
-        `Permanently delete "${props.project.title}"? ` +
-
-        "This will also remove its associated media."
-
-    );
-
-
-    if (!confirmed) {
-        return;
-    }
+    isDeleting.value = true;
 
 
     try {
 
         await featuredStore.deleteFeaturedProject(
+
             props.project.id
+
         );
 
 
+        deleteConfirmationOpen.value = false;
+
+
         toast.success("Project deleted.");
+
 
         emit("deleted");
 
     } catch (error: unknown) {
 
         toast.error(
+
             error instanceof Error
+
                 ? error.message
+
                 : "Unable to delete project."
+
         );
+
+    } finally {
+
+        isDeleting.value = false;
 
     }
 
@@ -136,112 +210,146 @@ async function deleteProject(): Promise<void> {
 
 <template>
 
-    <section class="rounded-xl border border-white/10 bg-white/5 p-6 space-y-6">
+    <div class="flex min-w-0 flex-col gap-6">
 
-        <header class="flex items-center justify-between">
+        <!-- Publication card -->
 
-            <h2 class="text-xl font-semibold">
+        <BaseCard>
 
-                Publication
+            <div class="flex flex-col gap-4">
 
-            </h2>
+                <h2 class="text-base font-semibold text-ink">
 
-            <Loader2
-                v-if="featuredStore.isUpdating"
-                class="size-5 animate-spin"
-            />
+                    Visibility
 
-        </header>
+                </h2>
 
-
-        <div class="flex flex-wrap items-center justify-between gap-4">
-
-            <div class="space-y-2">
-
-                <span
-                    class="inline-block px-3 py-1 rounded-full text-sm"
-                    :class="
-                        isPublished
-                            ? 'bg-green-500/10 text-green-400'
-                            : 'bg-white/10 text-white/70'
-                    "
-                >
-
-                    {{ isPublished ? "Published" : "Draft" }}
-
-                </span>
-
-
-                <p class="text-sm text-white/60">
-
-                    {{
-                        isPublished
-                            ? "This project is available through the public API."
-                            : "This project is not publicly visible."
-                    }}
-
-                </p>
-
-            </div>
-
-
-            <button
-                type="button"
-                :disabled="featuredStore.isUpdating"
-                class="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0584d8] cursor-pointer disabled:opacity-50"
-                @click="togglePublication"
-            >
-
-                <component
-                    :is="isPublished ? EyeOff : Globe"
-                    class="size-4"
-                />
-
-                {{ isPublished ? "Unpublish" : "Publish" }}
-
-            </button>
-
-        </div>
-
-
-        <div class="border-t border-white/10 pt-6">
-
-            <div class="flex flex-wrap items-center justify-between gap-4">
 
                 <div>
 
-                    <h3 class="font-semibold text-red-400">
-
-                        Delete project
-
-                    </h3>
-
-                    <p class="text-sm text-white/60 mt-1">
-
-                        Permanently remove this project and its media.
-
-                    </p>
+                    <StatusBadge :status="project.status" />
 
                 </div>
 
 
-                <button
-                    type="button"
+                <p class="text-sm leading-6 text-muted">
+
+                    {{
+
+                        isPublished
+
+                            ? "This project is currently visible on your public website."
+
+                            : "This project is a draft and is not visible on your public website."
+
+                    }}
+
+                </p>
+
+
+                <BaseButton
+                    :variant="
+                        isPublished
+                            ? 'secondary'
+                            : 'primary'
+                    "
                     :disabled="featuredStore.isUpdating"
-                    class="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 cursor-pointer disabled:opacity-50"
-                    @click="deleteProject"
+                    :loading="isChangingVisibility"
+                    loading-text="Updating..."
+                    block
+                    @click="togglePublication"
                 >
 
-                    <Trash2 class="size-4" />
+                    <template #icon>
 
-                    Delete project
+                        <EyeOff
+                            v-if="isPublished"
+                            :size="17"
+                        />
 
-                </button>
+
+                        <Globe
+                            v-else
+                            :size="17"
+                        />
+
+                    </template>
+
+
+                    {{
+
+                        isPublished
+
+                            ? "Unpublish project"
+
+                            : "Publish project"
+
+                    }}
+
+                </BaseButton>
 
             </div>
 
-        </div>
+        </BaseCard>
 
-    </section>
+
+        <!-- Destructive actions -->
+
+        <BaseCard class="border-danger/20">
+
+            <div class="flex flex-col gap-4">
+
+                <h2 class="text-base font-semibold text-danger">
+
+                    Danger zone
+
+                </h2>
+
+
+                <p class="text-sm leading-6 text-muted">
+
+                    Permanently delete this project
+                    and its associated media.
+
+                    This action cannot be undone.
+
+                </p>
+
+
+                <BaseButton
+                    variant="danger"
+                    block
+                    :disabled="featuredStore.isUpdating"
+                    @click="requestDeletion"
+                >
+
+                    <template #icon>
+
+                        <Trash2 :size="17" />
+
+                    </template>
+
+                    Delete project
+
+                </BaseButton>
+
+            </div>
+
+        </BaseCard>
+
+
+        <!-- Deletion confirmation -->
+
+        <ConfirmationDialog
+            v-model="deleteConfirmationOpen"
+            title="Delete project?"
+            :description="deleteDescription"
+            confirm-text="Delete project"
+            loading-text="Deleting..."
+            :loading="isDeleting"
+            @confirm="deleteProject"
+        />
+
+    </div>
 
 </template>

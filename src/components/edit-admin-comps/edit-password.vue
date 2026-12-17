@@ -1,32 +1,53 @@
-
 <script setup lang="ts">
 
-import { ref, reactive } from "vue";
+import { ref, reactive, computed } from "vue";
 
-import { Eye, EyeOff } from "lucide-vue-next";
+import {
+    Info,
+    CheckCircle2,
+    Circle
+} from "lucide-vue-next";
 
 import { useToast } from "vue-toastification";
+
+
+// UI components
+
+import BaseInput from "@/components/ui/BaseInput.vue";
+import BaseButton from "@/components/ui/BaseButton.vue";
+import FormError from "@/components/ui/FormError.vue";
+
+
+// Store
 
 import { useAdminStore } from
     "@/features/admin/admin.store";
 
+
+// Types
+
 import type { ChangePasswordInput } from
     "@/features/admin/admin.types";
-
-import ErrorMessage from "../error-message.vue";
 
 
 const adminStore = useAdminStore();
 
 const toast = useToast();
 
+
+const emit = defineEmits<{
+
+    success: [];
+
+    cancel: [];
+
+}>();
+
+
 const errorMsg = ref("");
 
 
-const emit = defineEmits<{
-    success: [];
-}>();
-
+// Form state
 
 const form = reactive<
     ChangePasswordInput & {
@@ -43,75 +64,136 @@ const form = reactive<
 });
 
 
-const showCurrent = ref(false);
+const errors = reactive({
 
-const showNew = ref(false);
+    currentPassword: "",
 
-const showConfirm = ref(false);
+    newPassword: "",
 
+    confirmPassword: ""
+
+});
+
+
+// Password requirements
+
+const hasMinimumLength = computed(() =>
+
+    Array.from(form.newPassword).length >= 8
+
+);
+
+
+const hasValidByteLength = computed(() =>
+
+    new TextEncoder().encode(
+        form.newPassword
+    ).byteLength <= 72
+
+);
+
+
+const passwordsMatch = computed(() =>
+
+    !!form.newPassword &&
+    form.newPassword === form.confirmPassword
+
+);
+
+
+const requirements = computed(() => [
+
+    {
+
+        label: "At least 8 characters",
+
+        valid: hasMinimumLength.value
+
+    },
+
+    {
+
+        label: "No more than 72 UTF-8 bytes",
+
+        valid:
+            !!form.newPassword &&
+            hasValidByteLength.value
+
+    },
+
+    {
+
+        label: "Passwords match",
+
+        valid: passwordsMatch.value
+
+    }
+
+]);
+
+
+// Validation
 
 function validateForm(): boolean {
 
-    errorMsg.value = "";
+    errors.currentPassword = "";
+
+    errors.newPassword = "";
+
+    errors.confirmPassword = "";
 
 
-    if (
-        !form.currentPassword ||
-        !form.newPassword ||
-        !form.confirmPassword
-    ) {
+    if (!form.currentPassword) {
 
-        errorMsg.value = "Please fill all fields.";
-
-        return false;
+        errors.currentPassword =
+            "Your current password is required.";
 
     }
 
 
-    if (Array.from(form.newPassword).length < 8) {
+    if (!hasMinimumLength.value) {
 
-        errorMsg.value =
+        errors.newPassword =
             "Password must contain at least 8 characters.";
 
-        return false;
+    } else if (!hasValidByteLength.value) {
 
-    }
-
-
-    const passwordBytes = new TextEncoder().encode(
-        form.newPassword
-    ).byteLength;
-
-
-    if (passwordBytes > 72) {
-
-        errorMsg.value =
+        errors.newPassword =
             "Password must not exceed 72 UTF-8 bytes.";
 
-        return false;
+    }
+
+
+    if (!passwordsMatch.value) {
+
+        errors.confirmPassword =
+            "Passwords do not match.";
 
     }
 
 
-    if (form.newPassword !== form.confirmPassword) {
+    return !(
 
-        errorMsg.value = "Passwords do not match.";
+        errors.currentPassword ||
+        errors.newPassword ||
+        errors.confirmPassword
 
-        return false;
-
-    }
-
-
-    return true;
+    );
 
 }
 
 
+// Update password
+
 async function handleUpdatePassword(): Promise<void> {
 
-    if (adminStore.isUpdating || !validateForm()) {
-        return;
-    }
+    if (adminStore.isUpdating) return;
+
+
+    errorMsg.value = "";
+
+
+    if (!validateForm()) return;
 
 
     try {
@@ -133,10 +215,15 @@ async function handleUpdatePassword(): Promise<void> {
 
 
         toast.success(
+
             result.requiresLogin
+
                 ? `${result.message} Please log in again.`
+
                 : result.message
+
         );
+
 
         emit("success");
 
@@ -153,76 +240,191 @@ async function handleUpdatePassword(): Promise<void> {
 
 </script>
 
+
 <template>
-  <div class="form-section">
-    <h2>Change Password</h2>
-    <ErrorMessage
-      v-if="errorMsg"
-      :msg="errorMsg"
-    />
 
-    <p class="text-sm text-white/60 text-center">
+    <form
+        class="flex flex-col gap-5"
+        novalidate
+        @submit.prevent="handleUpdatePassword"
+    >
 
-        Changing your password will require you
-        to log in again.
+        <!-- Session information -->
 
-    </p>
+        <div
+            class="
+                flex items-start gap-3
+                rounded-control bg-warning-soft
+                p-4 text-warning
+            "
+        >
 
-    <form @submit.prevent="handleUpdatePassword">
-      <!-- Current Password -->
-      <div class="input-wrapper">
-        <input
-          :type="showCurrent ? 'text' : 'password'"
-          placeholder="Current Password"
-          v-model="form.currentPassword"
-          autocomplete="current-password"
-          :disabled="adminStore.isUpdating"
-          required
+            <Info
+                :size="19"
+                class="mt-0.5 shrink-0"
+                aria-hidden="true"
+            />
+
+
+            <p class="text-sm leading-6">
+
+                Changing your password will end your
+                current session. You will need to
+                sign in again.
+
+            </p>
+
+        </div>
+
+
+        <!-- Current password -->
+
+        <BaseInput
+            v-model="form.currentPassword"
+            label="Current password"
+            type="password"
+            name="current-password"
+            autocomplete="current-password"
+            placeholder="Enter current password"
+            :error="errors.currentPassword"
+            :disabled="adminStore.isUpdating"
+            required
+            @update:model-value="errors.currentPassword = ''"
         />
-        <button type="button" class="toggle-btn" @click="showCurrent = !showCurrent">
-          <component :is="showCurrent ? EyeOff : Eye" />
-        </button>
-      </div>
 
-      <!-- New Password -->
-      <div class="input-wrapper">
-        <input
-          :type="showNew ? 'text' : 'password'"
-          placeholder="New Password"
-          v-model="form.newPassword"
-          autocomplete="new-password"
-          :disabled="adminStore.isUpdating"
-          required
+
+        <!-- New password -->
+
+        <BaseInput
+            v-model="form.newPassword"
+            label="New password"
+            type="password"
+            name="new-password"
+            autocomplete="new-password"
+            placeholder="Enter new password"
+            :error="errors.newPassword"
+            :disabled="adminStore.isUpdating"
+            required
+            @update:model-value="
+                errors.newPassword = '';
+                errors.confirmPassword = '';
+            "
         />
-        <button type="button" class="toggle-btn" @click="showNew = !showNew">
-          <component :is="showNew ? EyeOff : Eye" />
-        </button>
-      </div>
 
-      <!-- Confirm Password -->
-      <div class="input-wrapper">
-        <input
-          :type="showConfirm ? 'text' : 'password'"
-          placeholder="Confirm Password"
-          v-model="form.confirmPassword"
-          autocomplete="new-password"
-          :disabled="adminStore.isUpdating"
-          required
+
+        <!-- Confirm password -->
+
+        <BaseInput
+            v-model="form.confirmPassword"
+            label="Confirm new password"
+            type="password"
+            name="confirm-password"
+            autocomplete="new-password"
+            placeholder="Repeat new password"
+            :error="errors.confirmPassword"
+            :disabled="adminStore.isUpdating"
+            required
+            @update:model-value="errors.confirmPassword = ''"
         />
-        <button type="button" class="toggle-btn" @click="showConfirm = !showConfirm">
-          <component :is="showConfirm ? EyeOff : Eye" />
-        </button>
-      </div>
 
-      <button type="submit" :disabled="adminStore.isUpdating">
-        {{
-          adminStore.isUpdating
-            ? "Saving..."
-            : "Save"
-        }}
-      </button>
+
+        <!-- Password requirements -->
+
+        <div
+            class="
+                flex flex-col gap-3
+                rounded-control bg-panel p-4
+            "
+        >
+
+            <p class="text-xs font-semibold text-ink">
+
+                Password requirements
+
+            </p>
+
+
+            <div
+                v-for="requirement in requirements"
+                :key="requirement.label"
+                class="flex items-center gap-2"
+                :class="
+                    requirement.valid
+                        ? 'text-success'
+                        : 'text-muted'
+                "
+            >
+
+                <CheckCircle2
+                    v-if="requirement.valid"
+                    :size="16"
+                    class="shrink-0"
+                    aria-hidden="true"
+                />
+
+
+                <Circle
+                    v-else
+                    :size="16"
+                    class="shrink-0"
+                    aria-hidden="true"
+                />
+
+
+                <span class="text-xs">
+
+                    {{ requirement.label }}
+
+                    <span class="sr-only">
+
+                        {{
+                            requirement.valid
+                                ? "(met)"
+                                : "(not met)"
+                        }}
+
+                    </span>
+
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <FormError :message="errorMsg" />
+
+
+        <footer
+            class="
+                flex flex-wrap justify-end
+                gap-3 border-t border-line pt-5
+            "
+        >
+
+            <BaseButton
+                variant="secondary"
+                :disabled="adminStore.isUpdating"
+                @click="emit('cancel')"
+            >
+
+                Cancel
+
+            </BaseButton>
+
+
+            <BaseButton
+                type="submit"
+                :loading="adminStore.isUpdating"
+                loading-text="Updating..."
+            >
+
+                Change password
+
+            </BaseButton>
+
+        </footer>
+
     </form>
-  </div>
-</template>
 
-<style scoped src="@/assets/admin-form.css"></style>
+</template>

@@ -144,8 +144,7 @@ const descriptionAttributes = computed(() => {
 
 
             <input
-                v-bind="$attrs"
-                v-bind="descriptionAttributes"
+                v-bind="{ ...$attrs, ...descriptionAttributes }"
                 :id="inputId"
                 v-model="model"
                 :type="inputType"

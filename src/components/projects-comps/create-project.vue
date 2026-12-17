@@ -1,14 +1,38 @@
-
 <script setup lang="ts">
 
-import { reactive } from "vue";
+import {
+    computed,
+    reactive,
+    ref,
+    useId
+} from "vue";
+
+import {
+    Plus,
+    Link2,
+    Info,
+    AlertCircle
+} from "lucide-vue-next";
 
 import { useToast } from "vue-toastification";
 
-import { Loader2 } from "lucide-vue-next";
+
+// UI components
+
+import BaseModal from "@/components/ui/BaseModal.vue";
+import BaseInput from "@/components/ui/BaseInput.vue";
+import BaseSelect from "@/components/ui/BaseSelect.vue";
+import BaseTextarea from "@/components/ui/BaseTextarea.vue";
+import BaseButton from "@/components/ui/BaseButton.vue";
+
+
+// Store
 
 import { useFeaturedProjectsStore } from
     "@/features/featured/featured.store";
+
+
+// Constants and types
 
 import { SERVICE_TYPE_LABELS } from
     "@/features/featured/featured.constants";
@@ -33,6 +57,30 @@ const emit = defineEmits<{
 }>();
 
 
+// Modal state
+
+const open = computed<boolean>({
+
+    get: () => true,
+
+    set: (value) => {
+
+        if (!value && !featuredStore.isUpdating) {
+
+            emit("close");
+
+        }
+
+    }
+
+});
+
+
+const formId = useId();
+
+
+// Form state
+
 const form = reactive<{
 
     title: string;
@@ -41,7 +89,7 @@ const form = reactive<{
 
     link: string;
 
-    serviceType: FeaturedProjectServiceType | "";
+    serviceType: string;
 
 }>({
 
@@ -56,21 +104,128 @@ const form = reactive<{
 });
 
 
+const errors = reactive({
+
+    title: "",
+
+    serviceType: "",
+
+    link: ""
+
+});
+
+
+const errorMessage = ref("");
+
+
+// Service type options
+
+const serviceTypeOptions = [
+
+    {
+        value: "",
+        label: "Select service type",
+        disabled: true
+    },
+
+    ...Object.entries(SERVICE_TYPE_LABELS).map(
+        ([value, label]) => ({
+            value,
+            label
+        })
+    )
+
+];
+
+
+// Validation
+
+function isServiceType(
+    value: string
+): value is FeaturedProjectServiceType {
+
+    return Object.prototype.hasOwnProperty.call(
+        SERVICE_TYPE_LABELS,
+        value
+    );
+
+}
+
+
+function isValidLink(value: string): boolean {
+
+    if (!value) return true;
+
+
+    try {
+
+        const url = new URL(value);
+
+        return (
+            url.protocol === "http:" ||
+            url.protocol === "https:"
+        );
+
+    } catch {
+
+        return false;
+
+    }
+
+}
+
+
+function validateForm(): boolean {
+
+    errors.title = form.title.trim()
+        ? ""
+        : "A project title is required.";
+
+
+    errors.serviceType = isServiceType(form.serviceType)
+        ? ""
+        : "Select a valid service type.";
+
+
+    errors.link = isValidLink(form.link.trim())
+        ? ""
+        : "Enter a valid HTTP or HTTPS URL.";
+
+
+    return !(
+        errors.title ||
+        errors.serviceType ||
+        errors.link
+    );
+
+}
+
+
+// Create project
+
 async function handleSubmit(): Promise<void> {
 
     if (featuredStore.isUpdating) {
+
         return;
+
     }
 
 
-    const title = form.title.trim();
+    errorMessage.value = "";
+
+
+    if (!validateForm()) {
+
+        return;
+
+    }
+
 
     const serviceType = form.serviceType;
 
 
-    if (!title || !serviceType) {
-
-        toast.error("Title and service type are required.");
+    if (!isServiceType(serviceType)) {
 
         return;
 
@@ -82,7 +237,7 @@ async function handleSubmit(): Promise<void> {
         const project =
             await featuredStore.createFeaturedProject({
 
-                title,
+                title: form.title.trim(),
 
                 serviceType,
 
@@ -97,15 +252,15 @@ async function handleSubmit(): Promise<void> {
 
         toast.success("Project created successfully.");
 
+
         emit("created", project);
 
     } catch (error: unknown) {
 
-        toast.error(
+        errorMessage.value =
             error instanceof Error
                 ? error.message
-                : "Unable to create project."
-        );
+                : "Unable to create project.";
 
     }
 
@@ -116,220 +271,181 @@ async function handleSubmit(): Promise<void> {
 
 <template>
 
-    <div
-        class="fixed inset-0 z-50 overflow-y-auto bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+    <BaseModal
+        v-model="open"
+        title="Create featured project"
+        description="Add a new project to your portfolio."
+        size="lg"
+        :dismissible="!featuredStore.isUpdating"
     >
 
         <form
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-project-heading"
-            class="w-full max-w-xl max-h-[90vh] overflow-y-auto bg-[#020320] text-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-white/10 flex flex-col gap-6"
+            :id="formId"
+            class="flex flex-col gap-5"
+            novalidate
             @submit.prevent="handleSubmit"
         >
 
-            <header class="text-center">
+            <!-- Project title -->
 
-                <h2
-                    id="create-project-heading"
-                    class="text-xl font-semibold text-[#0584d8]"
-                >
-
-                    Create Featured Project
-
-                </h2>
-
-                <p class="text-sm text-white/60 mt-2">
-
-                    Your project will initially be saved as a draft.
-
-                </p>
-
-            </header>
-
-
-            <fieldset
+            <BaseInput
+                v-model="form.title"
+                label="Project title"
+                placeholder="e.g. Business Registration System"
+                :error="errors.title"
                 :disabled="featuredStore.isUpdating"
-                class="flex flex-col gap-5 disabled:opacity-60"
+                required
+                @update:model-value="errors.title = ''"
+            />
+
+
+            <!-- Service type -->
+
+            <BaseSelect
+                v-model="form.serviceType"
+                label="Service type"
+                :options="serviceTypeOptions"
+                :error="errors.serviceType"
+                :disabled="featuredStore.isUpdating"
+                required
+                @update:model-value="errors.serviceType = ''"
+            />
+
+
+            <!-- Description -->
+
+            <BaseTextarea
+                v-model="form.description"
+                label="Description"
+                placeholder="Briefly describe the project and its purpose."
+                :rows="4"
+                :disabled="featuredStore.isUpdating"
+            />
+
+
+            <!-- Project link -->
+
+            <BaseInput
+                v-model="form.link"
+                label="Project link"
+                type="url"
+                placeholder="https://example.com"
+                hint="Optional. A link to the live project."
+                :error="errors.link"
+                :disabled="featuredStore.isUpdating"
+                @update:model-value="errors.link = ''"
             >
 
-                <!-- Title -->
+                <template #icon>
 
-                <div class="flex flex-col gap-2">
+                    <Link2 :size="17" />
 
-                    <label for="title" class="text-sm text-gray-300">
+                </template>
 
-                        Title *
-
-                    </label>
-
-                    <input
-                        id="title"
-                        v-model="form.title"
-                        type="text"
-                        placeholder="Project title"
-                        class="form-input"
-                        required
-                    />
-
-                </div>
+            </BaseInput>
 
 
-                <!-- Service type -->
+            <!-- Draft information -->
 
-                <div class="flex flex-col gap-2">
+            <div
+                class="
+                    flex items-start gap-3
+                    rounded-control bg-brand-soft p-4
+                "
+            >
 
-                    <label for="service-type" class="text-sm text-gray-300">
+                <Info
+                    :size="19"
+                    class="mt-0.5 shrink-0 text-brand-purple"
+                    aria-hidden="true"
+                />
 
-                        Service type *
 
-                    </label>
+                <div>
 
-                    <select
-                        id="service-type"
-                        v-model="form.serviceType"
-                        class="form-input"
-                        required
-                    >
+                    <p class="text-sm font-semibold text-ink">
 
-                        <option value="" disabled>
+                        Saved as a draft
 
-                            Select service type
+                    </p>
 
-                        </option>
 
-                        <option
-                            v-for="(label, value) in SERVICE_TYPE_LABELS"
-                            :key="value"
-                            :value="value"
-                        >
+                    <p class="mt-1 text-sm leading-6 text-muted">
 
-                            {{ label }}
+                        You can add media and publish your project
+                        after creating it.
 
-                        </option>
-
-                    </select>
+                    </p>
 
                 </div>
 
-
-                <!-- Description -->
-
-                <div class="flex flex-col gap-2">
-
-                    <label for="description" class="text-sm text-gray-300">
-
-                        Description
-
-                    </label>
-
-                    <textarea
-                        id="description"
-                        v-model="form.description"
-                        rows="4"
-                        placeholder="Briefly describe the project"
-                        class="form-input resize-y"
-                    />
-
-                </div>
+            </div>
 
 
-                <!-- Link -->
+            <!-- Submission error -->
 
-                <div class="flex flex-col gap-2">
+            <div
+                v-if="errorMessage"
+                role="alert"
+                class="
+                    flex items-start gap-3
+                    rounded-control border border-danger/15
+                    bg-danger-soft p-4 text-danger
+                "
+            >
 
-                    <label for="link" class="text-sm text-gray-300">
-
-                        Project link
-
-                    </label>
-
-                    <input
-                        id="link"
-                        v-model="form.link"
-                        type="url"
-                        placeholder="https://example.com"
-                        class="form-input"
-                    />
-
-                </div>
-
-            </fieldset>
+                <AlertCircle
+                    :size="18"
+                    class="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                />
 
 
-            <!-- Actions -->
+                <p class="text-sm leading-5">
 
-            <div class="flex justify-between gap-4 pt-2">
+                    {{ errorMessage }}
 
-                <button
-                    type="button"
-                    :disabled="featuredStore.isUpdating"
-                    class="px-4 py-2 rounded-lg bg-white/10 text-gray-300 hover:bg-white/20 transition disabled:opacity-50 cursor-pointer"
-                    @click="emit('close')"
-                >
-
-                    Cancel
-
-                </button>
-
-
-                <button
-                    type="submit"
-                    :disabled="featuredStore.isUpdating"
-                    class="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0584d8] text-white hover:bg-[#0584d8]/80 transition disabled:opacity-50 cursor-pointer"
-                >
-
-                    <Loader2
-                        v-if="featuredStore.isUpdating"
-                        class="size-4 animate-spin"
-                    />
-
-                    {{
-                        featuredStore.isUpdating
-                            ? "Creating..."
-                            : "Create draft"
-                    }}
-
-                </button>
+                </p>
 
             </div>
 
         </form>
 
-    </div>
+
+        <!-- Modal footer -->
+
+        <template #footer>
+
+            <BaseButton
+                variant="secondary"
+                :disabled="featuredStore.isUpdating"
+                @click="open = false"
+            >
+
+                Cancel
+
+            </BaseButton>
+
+
+            <BaseButton
+                type="submit"
+                :form="formId"
+                :loading="featuredStore.isUpdating"
+                loading-text="Creating draft..."
+            >
+
+                <template #icon>
+
+                    <Plus :size="17" />
+
+                </template>
+
+                Create draft
+
+            </BaseButton>
+
+        </template>
+
+    </BaseModal>
 
 </template>
-
-
-<style scoped>
-
-.form-input {
-
-    width: 100%;
-    padding: 12px;
-
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
-
-    color: white;
-
-    transition: border-color 0.2s ease;
-
-}
-
-.form-input:focus {
-
-    outline: none;
-    border-color: #0584d8;
-
-}
-
-.form-input option {
-
-    background: #020320;
-    color: white;
-
-}
-
-</style>

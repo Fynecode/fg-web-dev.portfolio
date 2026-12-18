@@ -9,11 +9,8 @@ import {
     useRoute
 } from "vue-router";
 
-import { Loader2 } from "lucide-vue-next";
-
 import { useAuthStore } from
     "@/features/auth/auth.store";
-
 
 import BaseButton from "@/components/ui/BaseButton.vue";
 

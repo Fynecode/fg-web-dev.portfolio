@@ -7,15 +7,28 @@
     "dev": "tsx watch index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
+
     "type-check": "tsc --noEmit",
+    "type-check:tests": "tsc -p tsconfig.test.json",
+
     "admin:create": "tsx scripts/register-admin.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+
+    "test": "vitest run",
+    "test:watch": "vitest",
+
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "vitest run tests/e2e",
+
+    "test:coverage": "vitest run --coverage"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "bcrypt": "^6.0.0",
     "cloudinary": "^1.41.3",
     "compression": "^1.8.0",
@@ -31,7 +44,9 @@
     "mongoose": "^8.16.0",
     "multer": "^2.0.2",
     "resend": "^6.6.0",
+    "supertest": "^7.3.2",
     "ua-parser-js": "^1.0.42",
+    "vitest": "^5.1.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -22,3 +22,10 @@ pnpm-debug.log*
 
 # Optional: testing
 /coverage
+
+# Test coverage
+coverage/
+
+# Test environment
+.env.test
+.env.test.local
